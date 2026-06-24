@@ -1,0 +1,2 @@
+- [API server has no direct zod dep](api-server-zod.md) — detect ZodError structurally (name+issues), don't `import { ZodError } from "zod"`.
+- [BuildOS bilingual model](buildos-bilingual.md) — paired *En/*Ar columns + client-side key→label maps for enums; default lang Arabic/RTL.

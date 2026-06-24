@@ -3,13 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BuildOS API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard analytics and summaries
+  - name: projects
+    description: Construction project management
+  - name: tasks
+    description: Project task management
+  - name: services
+    description: Engineering service requests
+  - name: materials
+    description: Building materials catalog
+  - name: orders
+    description: Material orders and RFQs
+  - name: suppliers
+    description: Supplier directory
+  - name: contracts
+    description: Contracts management
+  - name: invoices
+    description: Invoices and billing
+  - name: activity
+    description: Activity feed
 paths:
   /healthz:
     get:
@@ -24,6 +44,657 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Aggregated dashboard metrics
+      responses:
+        "200":
+          description: Summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/revenue:
+    get:
+      operationId: getRevenueSeries
+      tags: [dashboard]
+      summary: Monthly revenue and spend series
+      responses:
+        "200":
+          description: Revenue series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenuePoint"
+
+  /dashboard/project-status:
+    get:
+      operationId: getProjectStatusBreakdown
+      tags: [dashboard]
+      summary: Count of projects grouped by status
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusCount"
+
+  /dashboard/procurement:
+    get:
+      operationId: getProcurementByCategory
+      tags: [dashboard]
+      summary: Procurement spend grouped by material category
+      responses:
+        "200":
+          description: Procurement breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategorySpend"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List projects
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Projects list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/tasks:
+    get:
+      operationId: listProjectTasks
+      tags: [tasks]
+      summary: List tasks for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tasks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List all tasks
+      responses:
+        "200":
+          description: Tasks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /services:
+    get:
+      operationId: listServiceRequests
+      tags: [services]
+      summary: List engineering service requests
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Service requests list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceRequest"
+    post:
+      operationId: createServiceRequest
+      tags: [services]
+      summary: Submit an engineering service request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceRequestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceRequest"
+
+  /services/{id}:
+    patch:
+      operationId: updateServiceRequest
+      tags: [services]
+      summary: Update a service request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceRequestUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceRequest"
+
+  /service-types:
+    get:
+      operationId: listServiceTypes
+      tags: [services]
+      summary: List available engineering service types
+      responses:
+        "200":
+          description: Service types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceType"
+
+  /materials:
+    get:
+      operationId: listMaterials
+      tags: [materials]
+      summary: List building materials
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Materials list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Material"
+    post:
+      operationId: createMaterial
+      tags: [materials]
+      summary: Add a material to the catalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+
+  /materials/{id}:
+    get:
+      operationId: getMaterial
+      tags: [materials]
+      summary: Get a material
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Material
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateMaterial
+      tags: [materials]
+      summary: Update a material
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+
+  /material-categories:
+    get:
+      operationId: listMaterialCategories
+      tags: [materials]
+      summary: List material categories with counts
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaterialCategory"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders and RFQs
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create an order or RFQ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    patch:
+      operationId: updateOrder
+      tags: [orders]
+      summary: Update an order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /suppliers:
+    get:
+      operationId: listSuppliers
+      tags: [suppliers]
+      summary: List suppliers
+      responses:
+        "200":
+          description: Suppliers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Supplier"
+    post:
+      operationId: createSupplier
+      tags: [suppliers]
+      summary: Add a supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+
+  /contracts:
+    get:
+      operationId: listContracts
+      tags: [contracts]
+      summary: List contracts
+      responses:
+        "200":
+          description: Contracts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contract"
+    post:
+      operationId: createContract
+      tags: [contracts]
+      summary: Create a contract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contract"
+
+  /contracts/{id}:
+    patch:
+      operationId: updateContract
+      tags: [contracts]
+      summary: Update a contract
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contract"
+
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: List invoices
+      responses:
+        "200":
+          description: Invoices list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+    post:
+      operationId: createInvoice
+      tags: [invoices]
+      summary: Create an invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /invoices/{id}:
+    patch:
+      operationId: updateInvoice
+      tags: [invoices]
+      summary: Update an invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      summary: Recent activity feed
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +705,384 @@ components:
       required:
         - status
 
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    DashboardSummary:
+      type: object
+      required:
+        - activeProjects
+        - totalRevenue
+        - totalSpend
+        - pendingServiceRequests
+        - openOrders
+        - suppliersCount
+        - materialsCount
+        - completionRate
+      properties:
+        activeProjects: { type: integer }
+        totalRevenue: { type: number }
+        totalSpend: { type: number }
+        pendingServiceRequests: { type: integer }
+        openOrders: { type: integer }
+        suppliersCount: { type: integer }
+        materialsCount: { type: integer }
+        completionRate: { type: number }
+
+    RevenuePoint:
+      type: object
+      required: [month, revenue, spend]
+      properties:
+        month: { type: string }
+        revenue: { type: number }
+        spend: { type: number }
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status: { type: string }
+        count: { type: integer }
+
+    CategorySpend:
+      type: object
+      required: [category, amount]
+      properties:
+        category: { type: string }
+        amount: { type: number }
+
+    Project:
+      type: object
+      required:
+        - id
+        - nameEn
+        - nameAr
+        - status
+        - progress
+        - budget
+        - spent
+        - clientName
+        - location
+        - createdAt
+      properties:
+        id: { type: integer }
+        nameEn: { type: string }
+        nameAr: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        status: { type: string }
+        progress: { type: integer }
+        budget: { type: number }
+        spent: { type: number }
+        clientName: { type: string }
+        location: { type: string }
+        startDate: { type: ["string", "null"] }
+        endDate: { type: ["string", "null"] }
+        riskLevel: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ProjectInput:
+      type: object
+      required: [nameEn, nameAr, clientName, location, budget]
+      properties:
+        nameEn: { type: string, minLength: 1 }
+        nameAr: { type: string, minLength: 1 }
+        descriptionEn: { type: string }
+        descriptionAr: { type: string }
+        status: { type: string }
+        progress: { type: integer }
+        budget: { type: number }
+        spent: { type: number }
+        clientName: { type: string }
+        location: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        riskLevel: { type: string }
+
+    ProjectUpdate:
+      type: object
+      properties:
+        nameEn: { type: string }
+        nameAr: { type: string }
+        descriptionEn: { type: string }
+        descriptionAr: { type: string }
+        status: { type: string }
+        progress: { type: integer }
+        budget: { type: number }
+        spent: { type: number }
+        clientName: { type: string }
+        location: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        riskLevel: { type: string }
+
+    Task:
+      type: object
+      required: [id, projectId, titleEn, titleAr, status, priority, createdAt]
+      properties:
+        id: { type: integer }
+        projectId: { type: integer }
+        titleEn: { type: string }
+        titleAr: { type: string }
+        status: { type: string }
+        priority: { type: string }
+        assignee: { type: ["string", "null"] }
+        dueDate: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    TaskInput:
+      type: object
+      required: [projectId, titleEn, titleAr]
+      properties:
+        projectId: { type: integer }
+        titleEn: { type: string, minLength: 1 }
+        titleAr: { type: string, minLength: 1 }
+        status: { type: string }
+        priority: { type: string }
+        assignee: { type: string }
+        dueDate: { type: string }
+
+    TaskUpdate:
+      type: object
+      properties:
+        titleEn: { type: string }
+        titleAr: { type: string }
+        status: { type: string }
+        priority: { type: string }
+        assignee: { type: string }
+        dueDate: { type: string }
+
+    ServiceType:
+      type: object
+      required: [id, nameEn, nameAr, icon]
+      properties:
+        id: { type: integer }
+        nameEn: { type: string }
+        nameAr: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        icon: { type: string }
+
+    ServiceRequest:
+      type: object
+      required: [id, serviceType, titleEn, titleAr, status, clientName, createdAt]
+      properties:
+        id: { type: integer }
+        serviceType: { type: string }
+        titleEn: { type: string }
+        titleAr: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        status: { type: string }
+        budget: { type: ["number", "null"] }
+        location: { type: ["string", "null"] }
+        clientName: { type: string }
+        assignedEngineer: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ServiceRequestInput:
+      type: object
+      required: [serviceType, titleEn, titleAr, clientName]
+      properties:
+        serviceType: { type: string }
+        titleEn: { type: string, minLength: 1 }
+        titleAr: { type: string, minLength: 1 }
+        descriptionEn: { type: string }
+        descriptionAr: { type: string }
+        budget: { type: number }
+        location: { type: string }
+        clientName: { type: string }
+
+    ServiceRequestUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        assignedEngineer: { type: string }
+        budget: { type: number }
+
+    Material:
+      type: object
+      required: [id, nameEn, nameAr, category, price, unit, stock, supplierName, rating, createdAt]
+      properties:
+        id: { type: integer }
+        nameEn: { type: string }
+        nameAr: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionAr: { type: ["string", "null"] }
+        category: { type: string }
+        price: { type: number }
+        unit: { type: string }
+        stock: { type: integer }
+        supplierName: { type: string }
+        rating: { type: number }
+        imageUrl: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    MaterialInput:
+      type: object
+      required: [nameEn, nameAr, category, price, unit]
+      properties:
+        nameEn: { type: string, minLength: 1 }
+        nameAr: { type: string, minLength: 1 }
+        descriptionEn: { type: string }
+        descriptionAr: { type: string }
+        category: { type: string }
+        price: { type: number }
+        unit: { type: string }
+        stock: { type: integer }
+        supplierName: { type: string }
+        rating: { type: number }
+        imageUrl: { type: string }
+
+    MaterialUpdate:
+      type: object
+      properties:
+        nameEn: { type: string }
+        nameAr: { type: string }
+        descriptionEn: { type: string }
+        descriptionAr: { type: string }
+        category: { type: string }
+        price: { type: number }
+        unit: { type: string }
+        stock: { type: integer }
+        supplierName: { type: string }
+        rating: { type: number }
+        imageUrl: { type: string }
+
+    MaterialCategory:
+      type: object
+      required: [key, nameEn, nameAr, count]
+      properties:
+        key: { type: string }
+        nameEn: { type: string }
+        nameAr: { type: string }
+        count: { type: integer }
+
+    Order:
+      type: object
+      required: [id, reference, type, status, total, supplierName, createdAt]
+      properties:
+        id: { type: integer }
+        reference: { type: string }
+        type: { type: string }
+        status: { type: string }
+        total: { type: number }
+        supplierName: { type: string }
+        itemsCount: { type: integer }
+        createdAt: { type: string }
+
+    OrderInput:
+      type: object
+      required: [type, supplierName, total]
+      properties:
+        type: { type: string }
+        supplierName: { type: string }
+        total: { type: number }
+        itemsCount: { type: integer }
+        status: { type: string }
+
+    OrderUpdate:
+      type: object
+      properties:
+        status: { type: string }
+
+    Supplier:
+      type: object
+      required: [id, nameEn, nameAr, category, rating, productsCount, location, createdAt]
+      properties:
+        id: { type: integer }
+        nameEn: { type: string }
+        nameAr: { type: string }
+        category: { type: string }
+        rating: { type: number }
+        productsCount: { type: integer }
+        location: { type: string }
+        verified: { type: ["boolean", "null"] }
+        createdAt: { type: string }
+
+    SupplierInput:
+      type: object
+      required: [nameEn, nameAr, category, location]
+      properties:
+        nameEn: { type: string, minLength: 1 }
+        nameAr: { type: string, minLength: 1 }
+        category: { type: string }
+        rating: { type: number }
+        productsCount: { type: integer }
+        location: { type: string }
+        verified: { type: boolean }
+
+    Contract:
+      type: object
+      required: [id, titleEn, titleAr, status, value, party, createdAt]
+      properties:
+        id: { type: integer }
+        titleEn: { type: string }
+        titleAr: { type: string }
+        status: { type: string }
+        value: { type: number }
+        party: { type: string }
+        signedDate: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ContractInput:
+      type: object
+      required: [titleEn, titleAr, value, party]
+      properties:
+        titleEn: { type: string, minLength: 1 }
+        titleAr: { type: string, minLength: 1 }
+        status: { type: string }
+        value: { type: number }
+        party: { type: string }
+        signedDate: { type: string }
+
+    ContractUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        signedDate: { type: string }
+
+    Invoice:
+      type: object
+      required: [id, number, status, amount, clientName, dueDate, createdAt]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        status: { type: string }
+        amount: { type: number }
+        clientName: { type: string }
+        dueDate: { type: string }
+        createdAt: { type: string }
+
+    InvoiceInput:
+      type: object
+      required: [clientName, amount, dueDate]
+      properties:
+        number: { type: string }
+        status: { type: string }
+        amount: { type: number }
+        clientName: { type: string }
+        dueDate: { type: string }
+
+    InvoiceUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        amount: { type: number }
+        dueDate: { type: string }
+
+    ActivityItem:
+      type: object
+      required: [id, type, messageEn, messageAr, createdAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        messageEn: { type: string }
+        messageAr: { type: string }
+        actor: { type: ["string", "null"] }
+        createdAt: { type: string }

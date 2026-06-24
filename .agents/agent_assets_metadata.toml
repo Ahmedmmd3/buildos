@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "_vBRMCHjh0AMZ_s2_r6tw"
+uri = "file://artifacts/buildos/public/hero-bg.png"
+type = "image"
+title = "modern construction site wide"
