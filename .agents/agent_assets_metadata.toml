@@ -6,3 +6,75 @@ id = "_vBRMCHjh0AMZ_s2_r6tw"
 uri = "file://artifacts/buildos/public/hero-bg.png"
 type = "image"
 title = "modern construction site wide"
+
+[[generated]]
+id = "bHL2UOn7MQpCVcxEKaMk9"
+uri = "file://artifacts/buildos/public/showcase/villa.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "gdVHXbwfgVOi0fZzvV7UJ"
+uri = "file://artifacts/buildos/public/showcase/apartment.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "5PkR1EYUYYeg9PuKVDrm4"
+uri = "file://artifacts/buildos/public/showcase/office.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "ermRPKSHi-IZictXLU1ap"
+uri = "file://artifacts/buildos/public/showcase/shop.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "t-JYCAWc5SgVLCVAzcJB7"
+uri = "file://artifacts/buildos/public/showcase/facade.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "Yj5lnS9QUjZBvgEYPJIKm"
+uri = "file://artifacts/buildos/public/showcase/design.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "DJjOZctlT4IFW94TykahJ"
+uri = "file://artifacts/buildos/public/showcase/mep.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "8VxCFUajudF6DevHjmceZ"
+uri = "file://artifacts/buildos/public/showcase/room-blank.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "rIiecC7A-KzDIjQTUJjGG"
+uri = "file://artifacts/buildos/public/showcase/villa-before.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "U88YZiGQE3qiy05rBmGUX"
+uri = "file://artifacts/buildos/public/showcase/apartment-before.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "-3lN6CQwEgD5eWYoLT5Y0"
+uri = "file://artifacts/buildos/public/showcase/office-before.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "YwcXB6la3QwQWGYo8FzfC"
+uri = "file://artifacts/buildos/public/showcase/shop-before.png"
+type = "image"
+title = "generated_image"

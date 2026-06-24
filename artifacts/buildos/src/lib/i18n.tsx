@@ -29,8 +29,88 @@ const translations = {
     watchDemo: "Watch Demo",
     
     // Landing
-    heroTitle: "Integrated platform for construction management, engineering services, and supplies via AI",
-    heroSubtitle: "BuildOS unifies your entire construction lifecycle into one premium command center.",
+    heroTitle: "The first smart construction platform for engineering services, supplies, and project management — powered by AI",
+    heroSubtitle: "From design to delivery, BuildOS unifies your entire construction lifecycle into one premium command center.",
+    exploreServices: "Explore Services",
+    browseProducts: "Browse Products",
+    tryAI: "Try AI",
+
+    // Login gate
+    loginRequiredTitle: "Sign in required",
+    loginRequiredDesc: "Please sign in to continue with this action.",
+
+    // Services section
+    servicesHeading: "Engineering Services",
+    servicesTagline: "Specialized engineering, delivered end to end — explore freely, no account needed.",
+    startingFrom: "Starting from",
+    duration: "Duration",
+    gallery: "Gallery",
+    about: "About",
+
+    // Store preview
+    storeHeading: "Building Materials Marketplace",
+    storeTagline: "Browse products, compare prices, and discover verified suppliers.",
+    addToCart: "Add to Cart",
+    requestQuote: "Request Quote",
+    browseFullStore: "Browse Full Marketplace",
+
+    // AI Visualizer
+    visualizerHeading: "Try Our Products on Your Space",
+    visualizerTagline: "Upload a photo of a wall, room, or facade — then preview marble, paint, and lighting instantly.",
+    uploadPhoto: "Upload a Photo",
+    uploadHint: "Upload a wall, room, or facade photo",
+    useSample: "Use a sample room",
+    marble: "Marble",
+    paint: "Paint",
+    lighting: "Lighting",
+    none: "None",
+    reset: "Reset",
+    saveDesign: "Save Design",
+    instantPreview: "Instant Preview",
+
+    // Projects showcase
+    projectsHeading: "Completed Projects",
+    projectsTagline: "Real transformations — drag to compare before and after.",
+    before: "Before",
+    after: "After",
+
+    // Suppliers section
+    suppliersHeading: "Top Suppliers",
+    suppliersTagline: "Trusted partners across every material category.",
+
+    // Calculator
+    calcHeading: "Smart Build Calculator",
+    calcTagline: "Estimate your project cost, materials, and timeline in seconds — no sign-in needed.",
+    buildArea: "Built-up area per floor (m²)",
+    floors: "Number of floors",
+    finishLevel: "Finish level",
+    calculate: "Calculate",
+    estimatedCost: "Estimated cost",
+    materialsNeeded: "Estimated materials",
+    estimatedDuration: "Estimated duration",
+    cementTons: "Cement (tons)",
+    steelTons: "Steel (tons)",
+    blocksUnits: "Blocks (units)",
+    monthsUnit: "months",
+    totalBuiltArea: "Total built-up area",
+    disclaimerEstimate: "Indicative estimate only. Final figures depend on design and site conditions.",
+
+    // AI Assistant
+    assistantHeading: "AI Build Assistant",
+    assistantTagline: "Ask anything about building, renovating, or finishing — get an instant answer.",
+    assistantPlaceholder: "e.g. I want to build a 350 m² villa",
+    send: "Send",
+    assistantWelcome: "Hi! I'm your BuildOS assistant. Ask me about construction costs, renovations, or finishing — for example: \"How much to finish a 200 m² apartment?\"",
+    assistantSavePrompt: "Want to save this project or talk to an engineer?",
+    saveProject: "Save Project",
+    contactEngineer: "Contact an Engineer",
+    suggestion1: "Build a 350 m² villa",
+    suggestion2: "Renovate a house facade",
+    suggestion3: "Cost to finish a 200 m² apartment",
+
+    // Footer
+    footerTagline: "The smart operating system for construction.",
+    footerRights: "All rights reserved.",
     
     // Dashboard
     activeProjects: "Active Projects",
@@ -135,8 +215,88 @@ const translations = {
     watchDemo: "مشاهدة العرض التوضيحي",
     
     // Landing
-    heroTitle: "منصة متكاملة لإدارة مشاريع البناء والخدمات الهندسية والتوريدات باستخدام الذكاء الاصطناعي",
-    heroSubtitle: "توحد بيلد أو إس دورة حياة البناء بأكملها في مركز قيادة متميز واحد.",
+    heroTitle: "منصة البناء الذكية الأولى للخدمات الهندسية والتوريدات وإدارة المشاريع بالذكاء الاصطناعي",
+    heroSubtitle: "من التصميم حتى التسليم، تجمع بيلد أو إس دورة حياة البناء بأكملها في مركز قيادة واحد متميز.",
+    exploreServices: "استكشف الخدمات",
+    browseProducts: "تصفح المنتجات",
+    tryAI: "جرّب الذكاء الاصطناعي",
+
+    // Login gate
+    loginRequiredTitle: "يلزم تسجيل الدخول",
+    loginRequiredDesc: "يرجى تسجيل الدخول لإتمام هذا الإجراء.",
+
+    // Services section
+    servicesHeading: "الخدمات الهندسية",
+    servicesTagline: "خدمات هندسية متخصصة من الألف إلى الياء — تصفّحها بحرية دون الحاجة لحساب.",
+    startingFrom: "تبدأ من",
+    duration: "مدة التنفيذ",
+    gallery: "معرض الأعمال",
+    about: "نبذة",
+
+    // Store preview
+    storeHeading: "متجر مواد البناء",
+    storeTagline: "تصفّح المنتجات وقارن الأسعار واكتشف الموردين الموثقين.",
+    addToCart: "إضافة للسلة",
+    requestQuote: "طلب عرض سعر",
+    browseFullStore: "تصفّح المتجر كاملاً",
+
+    // AI Visualizer
+    visualizerHeading: "جرّب منتجاتنا على منزلك",
+    visualizerTagline: "ارفع صورة جدار أو غرفة أو واجهة — ثم عاين الرخام والدهان والإضاءة فورياً.",
+    uploadPhoto: "ارفع صورة",
+    uploadHint: "ارفع صورة جدار أو غرفة أو واجهة",
+    useSample: "استخدم غرفة تجريبية",
+    marble: "رخام",
+    paint: "دهان",
+    lighting: "إضاءة",
+    none: "بدون",
+    reset: "إعادة تعيين",
+    saveDesign: "احفظ التصميم",
+    instantPreview: "معاينة فورية",
+
+    // Projects showcase
+    projectsHeading: "المشاريع المنفذة",
+    projectsTagline: "تحولات حقيقية — اسحب للمقارنة بين قبل وبعد.",
+    before: "قبل",
+    after: "بعد",
+
+    // Suppliers section
+    suppliersHeading: "أبرز الموردين",
+    suppliersTagline: "شركاء موثوقون في كل فئات المواد.",
+
+    // Calculator
+    calcHeading: "حاسبة البناء الذكية",
+    calcTagline: "احسب تكلفة مشروعك والمواد والمدة خلال ثوانٍ — دون تسجيل دخول.",
+    buildArea: "مساحة البناء لكل دور (م²)",
+    floors: "عدد الأدوار",
+    finishLevel: "مستوى التشطيب",
+    calculate: "احسب",
+    estimatedCost: "التكلفة التقديرية",
+    materialsNeeded: "المواد التقديرية",
+    estimatedDuration: "المدة التقديرية",
+    cementTons: "أسمنت (طن)",
+    steelTons: "حديد (طن)",
+    blocksUnits: "بلوك (وحدة)",
+    monthsUnit: "شهر",
+    totalBuiltArea: "إجمالي مساحة البناء",
+    disclaimerEstimate: "تقدير استرشادي فقط. تعتمد الأرقام النهائية على التصميم وظروف الموقع.",
+
+    // AI Assistant
+    assistantHeading: "مساعد البناء بالذكاء الاصطناعي",
+    assistantTagline: "اسأل عن أي شيء حول البناء أو التجديد أو التشطيب — واحصل على إجابة فورية.",
+    assistantPlaceholder: "مثال: أبغى أبني فيلا 350 متر",
+    send: "إرسال",
+    assistantWelcome: "أهلاً! أنا مساعد بيلد أو إس. اسألني عن تكاليف البناء أو التجديد أو التشطيب — مثلاً: «كم تكلفة تشطيب شقة 200 متر؟»",
+    assistantSavePrompt: "تبغى تحفظ هذا المشروع أو تتواصل مع مهندس؟",
+    saveProject: "احفظ المشروع",
+    contactEngineer: "تواصل مع مهندس",
+    suggestion1: "أبني فيلا 350 متر",
+    suggestion2: "أجدد واجهة بيت",
+    suggestion3: "تكلفة تشطيب شقة 200 متر",
+
+    // Footer
+    footerTagline: "نظام التشغيل الذكي لقطاع البناء.",
+    footerRights: "جميع الحقوق محفوظة.",
     
     // Dashboard
     activeProjects: "المشاريع النشطة",
