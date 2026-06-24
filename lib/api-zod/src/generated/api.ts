@@ -9,6 +9,26 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Authenticate a user with email and password
+ */
+
+
+
+
+export const LoginBody = zod.object({
+  "email": zod.string().min(1),
+  "password": zod.string().min(1)
+})
+
+export const LoginResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

@@ -2,33 +2,51 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 
 export type Role = "client" | "engineer" | "contractor" | "supplier" | "admin" | null;
 
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: Exclude<Role, null>;
+}
+
 interface AuthContextType {
+  user: AuthUser | null;
   role: Role;
-  setRole: (role: Role) => void;
+  login: (user: AuthUser) => void;
   logout: () => void;
   isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const STORAGE_KEY = "buildos_user";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<Role>(() => {
-    const saved = localStorage.getItem("buildos_role");
-    return (saved as Role) || null;
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    try {
+      return JSON.parse(saved) as AuthUser;
+    } catch {
+      return null;
+    }
   });
 
   useEffect(() => {
-    if (role) {
-      localStorage.setItem("buildos_role", role);
+    if (user) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     } else {
-      localStorage.removeItem("buildos_role");
+      localStorage.removeItem(STORAGE_KEY);
     }
-  }, [role]);
+  }, [user]);
 
-  const logout = () => setRoleState(null);
+  const login = (u: AuthUser) => setUser(u);
+  const logout = () => setUser(null);
 
   return (
-    <AuthContext.Provider value={{ role, setRole: setRoleState, logout, isAuthenticated: !!role }}>
+    <AuthContext.Provider
+      value={{ user, role: user?.role ?? null, login, logout, isAuthenticated: !!user }}
+    >
       {children}
     </AuthContext.Provider>
   );

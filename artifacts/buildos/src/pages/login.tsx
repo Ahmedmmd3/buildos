@@ -1,32 +1,57 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth, Role } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { roleLabel } from "@/lib/labels";
+import { useLogin } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Globe } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, Loader2 } from "lucide-react";
 
-const ROLE_DESC: Record<string, { en: string; ar: string }> = {
-  client: { en: "View projects and approve invoices", ar: "متابعة المشاريع واعتماد الفواتير" },
-  engineer: { en: "Manage service requests and designs", ar: "إدارة طلبات الخدمات والتصاميم" },
-  contractor: { en: "Update task progress and order materials", ar: "تحديث المهام وطلب المواد" },
-  supplier: { en: "Manage marketplace inventory and fulfill orders", ar: "إدارة المخزون وتنفيذ الطلبات" },
-  admin: { en: "Full platform access", ar: "صلاحية وصول كاملة للمنصة" },
-};
+const DEMO_ACCOUNTS: { email: string; role: "client" | "engineer" | "contractor" | "supplier" | "admin" }[] = [
+  { email: "client@buildos.sa", role: "client" },
+  { email: "engineer@buildos.sa", role: "engineer" },
+  { email: "contractor@buildos.sa", role: "contractor" },
+  { email: "supplier@buildos.sa", role: "supplier" },
+  { email: "admin@buildos.sa", role: "admin" },
+];
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { setRole } = useAuth();
+  const { login } = useAuth();
   const { t, lang, dir, setLang } = useI18n();
+  const { toast } = useToast();
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;
 
-  const handleLogin = (role: Role) => {
-    setRole(role);
-    setLocation("/app");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const loginMutation = useLogin();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const user = await loginMutation.mutateAsync({ data: { email, password } });
+      login({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role as "client" | "engineer" | "contractor" | "supplier" | "admin",
+      });
+      toast({ title: t("welcomeBack"), description: user.name });
+      setLocation("/app");
+    } catch {
+      toast({ title: t("invalidCredentials"), variant: "destructive" });
+    }
   };
 
-  const roles: Role[] = ["client", "engineer", "contractor", "supplier", "admin"];
+  const fillDemo = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword("demo1234");
+  };
 
   return (
     <div className="min-h-screen bg-muted flex flex-col items-center justify-center p-4">
@@ -45,22 +70,66 @@ export default function Login() {
         </Button>
       </div>
 
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-primary mb-2">{t("brandName")}</h1>
-          <p className="text-muted-foreground">{t("login")}</p>
+          <p className="text-muted-foreground">{t("loginSubtitle")}</p>
         </div>
 
-        <div className="grid gap-4">
-          {roles.map((role) => (
-            <Card key={role} className="cursor-pointer hover:border-primary transition-colors" onClick={() => handleLogin(role)}>
-              <CardHeader className="p-4">
-                <CardTitle className="text-lg">{roleLabel(role!, lang)}</CardTitle>
-                <CardDescription>{lang === "ar" ? ROLE_DESC[role!].ar : ROLE_DESC[role!].en}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">{t("emailLabel")}</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t("emailPlaceholder")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">{t("passwordLabel")}</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={t("passwordPlaceholder")}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+                {loginMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loginMutation.isPending ? t("signingIn") : t("signInButton")}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">{t("demoAccounts")}</CardTitle>
+            <CardDescription>{t("demoAccountsHint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                onClick={() => fillDemo(acc.email)}
+                className="flex items-center justify-between rounded-md border p-3 text-start transition-colors hover:border-primary hover:bg-accent"
+              >
+                <span className="font-medium">{roleLabel(acc.role, lang)}</span>
+                <span className="text-sm text-muted-foreground" dir="ltr">{acc.email}</span>
+              </button>
+            ))}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

@@ -5,6 +5,20 @@
  * BuildOS API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface LoginInput {
+  /** @minLength 1 */
+  email: string;
+  /** @minLength 1 */
+  password: string;
+}
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

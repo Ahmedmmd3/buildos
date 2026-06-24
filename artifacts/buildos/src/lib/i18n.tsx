@@ -39,6 +39,19 @@ const translations = {
     loginRequiredTitle: "Sign in required",
     loginRequiredDesc: "Please sign in to continue with this action.",
 
+    // Auth / login page
+    loginSubtitle: "Sign in to your account",
+    emailLabel: "Email",
+    emailPlaceholder: "you@buildos.sa",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Your password",
+    signInButton: "Sign In",
+    signingIn: "Signing in...",
+    invalidCredentials: "Invalid email or password",
+    demoAccounts: "Demo accounts",
+    demoAccountsHint: "Click an account to fill the form, then sign in. Password: demo1234",
+    welcomeBack: "Welcome back",
+
     // Services section
     servicesHeading: "Engineering Services",
     servicesTagline: "Specialized engineering, delivered end to end — explore freely, no account needed.",
@@ -224,6 +237,19 @@ const translations = {
     // Login gate
     loginRequiredTitle: "يلزم تسجيل الدخول",
     loginRequiredDesc: "يرجى تسجيل الدخول لإتمام هذا الإجراء.",
+
+    // Auth / login page
+    loginSubtitle: "سجّل الدخول إلى حسابك",
+    emailLabel: "البريد الإلكتروني",
+    emailPlaceholder: "you@buildos.sa",
+    passwordLabel: "كلمة المرور",
+    passwordPlaceholder: "كلمة المرور",
+    signInButton: "تسجيل الدخول",
+    signingIn: "جارٍ تسجيل الدخول...",
+    invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+    demoAccounts: "حسابات تجريبية",
+    demoAccountsHint: "اضغط على حساب لتعبئة النموذج ثم سجّل الدخول. كلمة المرور: demo1234",
+    welcomeBack: "مرحباً بعودتك",
 
     // Services section
     servicesHeading: "الخدمات الهندسية",

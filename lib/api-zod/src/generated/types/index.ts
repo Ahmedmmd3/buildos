@@ -7,6 +7,7 @@
  */
 
 export * from './activityItem';
+export * from './authUser';
 export * from './categorySpend';
 export * from './contract';
 export * from './contractInput';
@@ -20,6 +21,7 @@ export * from './invoiceUpdate';
 export * from './listMaterialsParams';
 export * from './listProjectsParams';
 export * from './listServiceRequestsParams';
+export * from './loginInput';
 export * from './material';
 export * from './materialCategory';
 export * from './materialInput';

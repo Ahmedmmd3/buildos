@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { db, pool } from "./index";
 import {
   projects,
@@ -10,11 +11,13 @@ import {
   contracts,
   invoices,
   activity,
+  users,
 } from "./schema";
 
 async function seed() {
   console.log("Seeding BuildOS database...");
 
+  await db.delete(users);
   await db.delete(tasks);
   await db.delete(projects);
   await db.delete(serviceRequests);
@@ -289,6 +292,15 @@ async function seed() {
     { type: "service", messageEn: "New service request: Modern villa 400sqm", messageAr: "طلب خدمة جديد: فيلا مودرن 400 متر", actor: "Abdullah Al Saud" },
     { type: "invoice", messageEn: "Invoice INV-200145 was paid", messageAr: "تم سداد الفاتورة INV-200145", actor: "Al Faisal Group" },
     { type: "contract", messageEn: "Steel supply agreement signed", messageAr: "تم توقيع اتفاقية توريد الحديد", actor: "Procurement" },
+  ]);
+
+  const demoPasswordHash = await bcrypt.hash("demo1234", 10);
+  await db.insert(users).values([
+    { name: "Abdullah Al Saud", email: "client@buildos.sa", passwordHash: demoPasswordHash, role: "client" },
+    { name: "Eng. Sara Al Otaibi", email: "engineer@buildos.sa", passwordHash: demoPasswordHash, role: "engineer" },
+    { name: "Nasser Contracting", email: "contractor@buildos.sa", passwordHash: demoPasswordHash, role: "contractor" },
+    { name: "Marble Palace", email: "supplier@buildos.sa", passwordHash: demoPasswordHash, role: "supplier" },
+    { name: "Platform Admin", email: "admin@buildos.sa", passwordHash: demoPasswordHash, role: "admin" },
   ]);
 
   console.log("Seed complete.");
