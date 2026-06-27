@@ -3,15 +3,18 @@ import { db, invoices } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { CreateInvoiceBody, UpdateInvoiceBody } from "@workspace/api-zod";
 import { parseId } from "../lib/errors";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
+
+const INVOICE_ROLES = ["admin", "client"] as const;
 
 router.get("/invoices", async (_req, res) => {
   const rows = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
   res.json(rows);
 });
 
-router.post("/invoices", async (req, res) => {
+router.post("/invoices", requireAuth, requireRole(...INVOICE_ROLES), async (req, res) => {
   const body = CreateInvoiceBody.parse(req.body);
   const number = body.number ?? `INV-${Date.now().toString().slice(-6)}`;
   const [row] = await db
@@ -21,8 +24,8 @@ router.post("/invoices", async (req, res) => {
   res.status(201).json(row);
 });
 
-router.patch("/invoices/:id", async (req, res) => {
-  const id = parseId(req.params.id);
+router.patch("/invoices/:id", requireAuth, requireRole(...INVOICE_ROLES), async (req, res) => {
+  const id = parseId(req.params.id as string);
   if (id === null) {
     res.status(400).json({ error: "Invalid invoice id" });
     return;

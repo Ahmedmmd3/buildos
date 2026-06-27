@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { getCurrentUser, logout as logoutRequest } from "@workspace/api-client-react";
 
 export type Role = "client" | "engineer" | "contractor" | "supplier" | "admin" | null;
 
@@ -15,6 +16,7 @@ interface AuthContextType {
   login: (user: AuthUser) => void;
   logout: () => void;
   isAuthenticated: boolean;
+  isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -31,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (user) {
@@ -40,12 +43,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
+  // The httpOnly session cookie is the source of truth. Validate it on mount
+  // and reconcile local state with the server.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const current = await getCurrentUser();
+        if (!active) return;
+        setUser({
+          id: current.id,
+          name: current.name,
+          email: current.email,
+          role: current.role as Exclude<Role, null>,
+        });
+      } catch {
+        if (!active) return;
+        setUser(null);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const login = (u: AuthUser) => setUser(u);
-  const logout = () => setUser(null);
+
+  const logout = () => {
+    setUser(null);
+    void logoutRequest().catch(() => undefined);
+  };
 
   return (
     <AuthContext.Provider
-      value={{ user, role: user?.role ?? null, login, logout, isAuthenticated: !!user }}
+      value={{
+        user,
+        role: user?.role ?? null,
+        login,
+        logout,
+        isAuthenticated: !!user,
+        isLoading,
+      }}
     >
       {children}
     </AuthContext.Provider>

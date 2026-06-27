@@ -6,6 +6,7 @@ import {
   UpdateMaterialBody,
   ListMaterialsQueryParams,
 } from "@workspace/api-zod";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -39,11 +40,16 @@ router.get("/materials", async (req, res) => {
   res.json(rows);
 });
 
-router.post("/materials", async (req, res) => {
-  const body = CreateMaterialBody.parse(req.body);
-  const [row] = await db.insert(materials).values(body).returning();
-  res.status(201).json(row);
-});
+router.post(
+  "/materials",
+  requireAuth,
+  requireRole("supplier", "admin"),
+  async (req, res) => {
+    const body = CreateMaterialBody.parse(req.body);
+    const [row] = await db.insert(materials).values(body).returning();
+    res.status(201).json(row);
+  },
+);
 
 router.get("/material-categories", async (_req, res) => {
   const rows = await db
@@ -74,19 +80,24 @@ router.get("/materials/:id", async (req, res) => {
   res.json(row);
 });
 
-router.patch("/materials/:id", async (req, res) => {
-  const id = Number(req.params.id);
-  const body = UpdateMaterialBody.parse(req.body);
-  const [row] = await db
-    .update(materials)
-    .set(body)
-    .where(eq(materials.id, id))
-    .returning();
-  if (!row) {
-    res.status(404).json({ error: "Material not found" });
-    return;
-  }
-  res.json(row);
-});
+router.patch(
+  "/materials/:id",
+  requireAuth,
+  requireRole("supplier", "admin"),
+  async (req, res) => {
+    const id = Number(req.params.id);
+    const body = UpdateMaterialBody.parse(req.body);
+    const [row] = await db
+      .update(materials)
+      .set(body)
+      .where(eq(materials.id, id))
+      .returning();
+    if (!row) {
+      res.status(404).json({ error: "Material not found" });
+      return;
+    }
+    res.json(row);
+  },
+);
 
 export default router;

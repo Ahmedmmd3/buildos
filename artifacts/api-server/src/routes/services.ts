@@ -6,8 +6,11 @@ import {
   UpdateServiceRequestBody,
   ListServiceRequestsQueryParams,
 } from "@workspace/api-zod";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
+
+const SERVICE_ROLES = ["admin", "client", "engineer"] as const;
 
 router.get("/services", async (req, res) => {
   const params = ListServiceRequestsQueryParams.parse(req.query);
@@ -21,13 +24,13 @@ router.get("/services", async (req, res) => {
   res.json(rows);
 });
 
-router.post("/services", async (req, res) => {
+router.post("/services", requireAuth, requireRole(...SERVICE_ROLES), async (req, res) => {
   const body = CreateServiceRequestBody.parse(req.body);
   const [row] = await db.insert(serviceRequests).values(body).returning();
   res.status(201).json(row);
 });
 
-router.patch("/services/:id", async (req, res) => {
+router.patch("/services/:id", requireAuth, requireRole(...SERVICE_ROLES), async (req, res) => {
   const id = Number(req.params.id);
   const body = UpdateServiceRequestBody.parse(req.body);
   const [row] = await db

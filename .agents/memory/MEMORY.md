@@ -1,1 +1,1 @@
-- [BuildOS auth architecture](auth-architecture.md) — auth is client-side only (localStorage role gating); no server-side authz/sessions on any route by design.
+- [BuildOS auth architecture](auth-architecture.md) — server-side httpOnly signed-cookie sessions (HMAC, no jsonwebtoken); requireAuth+requireRole on every mutating route, roles aligned to ROLE_ACCESS.

@@ -78,6 +78,17 @@ export const LoginResponse = zod.object({
 
 
 /**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentUserResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

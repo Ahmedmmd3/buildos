@@ -3,15 +3,18 @@ import { db, orders } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { CreateOrderBody, UpdateOrderBody } from "@workspace/api-zod";
 import { parseId } from "../lib/errors";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
+
+const ORDER_ROLES = ["admin", "contractor", "supplier"] as const;
 
 router.get("/orders", async (_req, res) => {
   const rows = await db.select().from(orders).orderBy(desc(orders.createdAt));
   res.json(rows);
 });
 
-router.post("/orders", async (req, res) => {
+router.post("/orders", requireAuth, requireRole(...ORDER_ROLES), async (req, res) => {
   const body = CreateOrderBody.parse(req.body);
   const reference = `${body.type === "rfq" ? "RFQ" : "PO"}-${Date.now().toString().slice(-6)}`;
   const [row] = await db
@@ -21,8 +24,8 @@ router.post("/orders", async (req, res) => {
   res.status(201).json(row);
 });
 
-router.patch("/orders/:id", async (req, res) => {
-  const id = parseId(req.params.id);
+router.patch("/orders/:id", requireAuth, requireRole(...ORDER_ROLES), async (req, res) => {
+  const id = parseId(req.params.id as string);
   if (id === null) {
     res.status(400).json({ error: "Invalid order id" });
     return;

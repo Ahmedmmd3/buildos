@@ -6,8 +6,11 @@ import {
   UpdateProjectBody,
   ListProjectsQueryParams,
 } from "@workspace/api-zod";
+import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
+
+const PROJECT_ROLES = ["admin", "client", "engineer", "contractor"] as const;
 
 router.get("/projects", async (req, res) => {
   const params = ListProjectsQueryParams.parse(req.query);
@@ -18,7 +21,7 @@ router.get("/projects", async (req, res) => {
   res.json(rows);
 });
 
-router.post("/projects", async (req, res) => {
+router.post("/projects", requireAuth, requireRole(...PROJECT_ROLES), async (req, res) => {
   const body = CreateProjectBody.parse(req.body);
   const [row] = await db.insert(projects).values(body).returning();
   res.status(201).json(row);
@@ -34,7 +37,7 @@ router.get("/projects/:id", async (req, res) => {
   res.json(row);
 });
 
-router.patch("/projects/:id", async (req, res) => {
+router.patch("/projects/:id", requireAuth, requireRole(...PROJECT_ROLES), async (req, res) => {
   const id = Number(req.params.id);
   const body = UpdateProjectBody.parse(req.body);
   const [row] = await db
@@ -49,7 +52,7 @@ router.patch("/projects/:id", async (req, res) => {
   res.json(row);
 });
 
-router.delete("/projects/:id", async (req, res) => {
+router.delete("/projects/:id", requireAuth, requireRole("admin", "client"), async (req, res) => {
   const id = Number(req.params.id);
   await db.delete(tasks).where(eq(tasks.projectId, id));
   await db.delete(projects).where(eq(projects.id, id));
