@@ -67,9 +67,6 @@ const translations = {
     requestQuote: "Request Quote",
     browseFullStore: "Browse Full Marketplace",
 
-    // AI Visualizer
-    visualizerHeading: "Try Our Products on Your Space",
-    visualizerTagline: "Upload a photo of a wall, room, or facade — then preview marble, paint, and lighting instantly.",
     uploadPhoto: "Upload a Photo",
     uploadHint: "Upload a wall, room, or facade photo",
     useSample: "Use a sample room",
@@ -283,9 +280,6 @@ const translations = {
     requestQuote: "طلب عرض سعر",
     browseFullStore: "تصفّح المتجر كاملاً",
 
-    // AI Visualizer
-    visualizerHeading: "جرّب منتجاتنا على منزلك",
-    visualizerTagline: "ارفع صورة جدار أو غرفة أو واجهة — ثم عاين الرخام والدهان والإضاءة فورياً.",
     uploadPhoto: "ارفع صورة",
     uploadHint: "ارفع صورة جدار أو غرفة أو واجهة",
     useSample: "استخدم غرفة تجريبية",
