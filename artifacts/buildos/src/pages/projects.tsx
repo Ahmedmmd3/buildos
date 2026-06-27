@@ -1,82 +1,269 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
-import { useListProjects } from "@workspace/api-client-react";
+import { useListProjects, useUpdateProject } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant, riskLabel } from "@/lib/labels";
-import { MapPin, User } from "lucide-react";
+import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const KANBAN_COLUMNS = [
+  { key: "planning",    labelKey: "kanbanPlanning" },
+  { key: "in_progress", labelKey: "kanbanInProgress" },
+  { key: "in_review",   labelKey: "kanbanReview" },
+  { key: "completed",   labelKey: "kanbanCompleted" },
+] as const;
+
+type KanbanStatus = (typeof KANBAN_COLUMNS)[number]["key"];
+
+const COLUMN_ORDER = KANBAN_COLUMNS.map((c) => c.key);
+
+function columnIndex(status: string): number {
+  const idx = COLUMN_ORDER.indexOf(status as KanbanStatus);
+  return idx === -1 ? 0 : idx;
+}
 
 export default function Projects() {
-  const { t, lang } = useI18n();
-  const { data: projects, isLoading } = useListProjects();
+  const { t, lang, dir } = useI18n();
+  const { data: projects, isLoading, refetch } = useListProjects();
+  const { mutate: updateProject } = useUpdateProject();
+  const { toast } = useToast();
+  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const isRtl = dir === "rtl";
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
+
+  const columns = useMemo(() => {
+    return KANBAN_COLUMNS.map((col) => ({
+      ...col,
+      label: t(col.labelKey as any),
+      items: (projects ?? []).filter((p) => {
+        const s = p.status as string;
+        return col.key === "planning"
+          ? !COLUMN_ORDER.includes(s as KanbanStatus) || s === "planning"
+          : s === col.key;
+      }),
+    }));
+  }, [projects, t]);
+
+  const moveProject = (id: number, currentStatus: string, direction: "next" | "prev") => {
+    const ci = columnIndex(currentStatus);
+    const newIdx = direction === "next" ? ci + 1 : ci - 1;
+    if (newIdx < 0 || newIdx >= COLUMN_ORDER.length) return;
+    const newStatus = COLUMN_ORDER[newIdx];
+    updateProject(
+      { id, data: { status: newStatus } },
+      {
+        onSuccess: () => {
+          refetch();
+          toast({ title: t("kanban" + newStatus.replace(/_([a-z])/g, (_: string, l: string) => l.toUpperCase()) as any) });
+        },
+      },
+    );
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{t("projects")}</h1>
-        <p className="text-muted-foreground mt-1">{t("projectsSubtitle")}</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">{t("projects")}</h1>
+          <p className="text-muted-foreground mt-1">{t("projectsSubtitle")}</p>
+        </div>
+        <div className="flex items-center gap-2 border border-border rounded-lg p-1">
+          <Button
+            size="sm"
+            variant={view === "kanban" ? "default" : "ghost"}
+            className="gap-1.5"
+            onClick={() => setView("kanban")}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            {t("kanbanView")}
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "list" ? "default" : "ghost"}
+            className="gap-1.5"
+            onClick={() => setView("list")}
+          >
+            <List className="w-4 h-4" />
+            {t("listView")}
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="text-center text-muted-foreground py-12">{t("loading")}</div>
-      ) : !projects?.length ? (
-        <div className="text-center text-muted-foreground py-12">{t("noData")}</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {projects.map((p) => (
-            <Card key={p.id} className="flex flex-col">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg leading-snug">
-                    {lang === "ar" ? p.nameAr : p.nameEn}
-                  </CardTitle>
-                  <Badge variant={statusVariant(p.status)}>
-                    {statusLabel(p.status, lang)}
-                  </Badge>
+        <div className="text-center text-muted-foreground py-20">{t("loading")}</div>
+      ) : view === "kanban" ? (
+        /* ─── KANBAN BOARD ─── */
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          {columns.map((col, colIdx) => (
+            <div key={col.key} className="flex flex-col gap-3">
+              {/* Column header */}
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2.5 h-2.5 rounded-full ${
+                    col.key === "planning" ? "bg-secondary" :
+                    col.key === "in_progress" ? "bg-primary" :
+                    col.key === "in_review" ? "bg-[hsl(var(--accent))]" :
+                    "bg-green-500"
+                  }`} />
+                  <span className="font-semibold text-sm">{col.label}</span>
                 </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4 flex-1">
-                <p className="text-sm text-muted-foreground line-clamp-2">
-                  {lang === "ar" ? p.descriptionAr : p.descriptionEn}
-                </p>
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{t("progress")}</span>
-                    <span className="font-medium">{p.progress}%</span>
-                  </div>
-                  <Progress value={p.progress} />
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <div className="text-muted-foreground">{t("budget")}</div>
-                    <div className="font-medium">{formatCurrency(p.budget, lang)}</div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">{t("spent")}</div>
-                    <div className="font-medium">{formatCurrency(p.spent, lang)}</div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-sm text-muted-foreground border-t border-border pt-3 mt-auto">
-                  <span className="flex items-center gap-1.5">
-                    <User className="w-4 h-4" />
-                    {p.clientName}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4" />
-                    {p.location}
-                  </span>
-                </div>
-                {p.riskLevel && (
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">{t("risk")}: </span>
-                    <span className="font-medium">{riskLabel(p.riskLevel, lang)}</span>
+                <span className="text-xs text-muted-foreground bg-secondary rounded-full px-2 py-0.5">
+                  {col.items.length}
+                </span>
+              </div>
+
+              {/* Cards */}
+              <div className="space-y-3 min-h-[120px]">
+                <AnimatePresence>
+                  {col.items.map((p) => {
+                    const ci = columnIndex(p.status);
+                    const canNext = ci < COLUMN_ORDER.length - 1;
+                    const canPrev = ci > 0;
+                    return (
+                      <motion.div
+                        key={p.id}
+                        layout
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.22 }}
+                      >
+                        <Card className="group hover:shadow-md transition-shadow cursor-default">
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-semibold text-sm leading-snug">
+                                {lang === "ar" ? p.nameAr : p.nameEn}
+                              </p>
+                              <Badge variant={statusVariant(p.status)} className="shrink-0 text-[10px]">
+                                {statusLabel(p.status, lang)}
+                              </Badge>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>{t("progress")}</span>
+                                <span className="font-medium text-foreground">{p.progress}%</span>
+                              </div>
+                              <Progress value={p.progress} className="h-1.5" />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div>
+                                <div className="text-muted-foreground">{t("budget")}</div>
+                                <div className="font-medium">{formatCurrency(p.budget, lang)}</div>
+                              </div>
+                              <div>
+                                <div className="text-muted-foreground">{t("spent")}</div>
+                                <div className="font-medium">{formatCurrency(p.spent, lang)}</div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-2">
+                              <span className="flex items-center gap-1 truncate">
+                                <User className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{p.clientName}</span>
+                              </span>
+                              <span className="flex items-center gap-1 shrink-0">
+                                <MapPin className="w-3 h-3" />
+                                {p.location}
+                              </span>
+                            </div>
+
+                            {/* Move buttons */}
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs gap-1 flex-1"
+                                disabled={!canPrev}
+                                onClick={() => moveProject(p.id, p.status, "prev")}
+                              >
+                                <PrevIcon className="w-3 h-3" />
+                                {t("moveToPrev")}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs gap-1 flex-1"
+                                disabled={!canNext}
+                                onClick={() => moveProject(p.id, p.status, "next")}
+                              >
+                                {t("moveToNext")}
+                                <NextIcon className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+                {col.items.length === 0 && (
+                  <div className="border-2 border-dashed border-border rounded-xl h-20 flex items-center justify-center text-xs text-muted-foreground">
+                    {t("noData")}
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
+        </div>
+      ) : (
+        /* ─── LIST VIEW ─── */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {!projects?.length ? (
+            <p className="col-span-3 text-center text-muted-foreground py-12">{t("noData")}</p>
+          ) : (
+            projects.map((p) => (
+              <Card key={p.id} className="flex flex-col">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-lg leading-snug">
+                      {lang === "ar" ? p.nameAr : p.nameEn}
+                    </CardTitle>
+                    <Badge variant={statusVariant(p.status)}>{statusLabel(p.status, lang)}</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4 flex-1">
+                  <p className="text-sm text-muted-foreground line-clamp-2">
+                    {lang === "ar" ? p.descriptionAr : p.descriptionEn}
+                  </p>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">{t("progress")}</span>
+                      <span className="font-medium">{p.progress}%</span>
+                    </div>
+                    <Progress value={p.progress} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <div className="text-muted-foreground">{t("budget")}</div>
+                      <div className="font-medium">{formatCurrency(p.budget, lang)}</div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground">{t("spent")}</div>
+                      <div className="font-medium">{formatCurrency(p.spent, lang)}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-sm text-muted-foreground border-t border-border pt-3 mt-auto">
+                    <span className="flex items-center gap-1.5"><User className="w-4 h-4" />{p.clientName}</span>
+                    <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{p.location}</span>
+                  </div>
+                  {p.riskLevel && (
+                    <div className="text-sm">
+                      <span className="text-muted-foreground">{t("risk")}: </span>
+                      <span className="font-medium">{riskLabel(p.riskLevel, lang)}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
     </div>

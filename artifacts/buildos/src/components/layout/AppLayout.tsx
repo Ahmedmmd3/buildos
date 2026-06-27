@@ -14,6 +14,7 @@ import {
   LogOut,
   Globe
 } from "lucide-react";
+import { NotificationsBell } from "./NotificationsBell";
 import { Button } from "@/components/ui/button";
 import { roleLabel } from "@/lib/labels";
 import { canAccess, type AppRoute } from "@/lib/permissions";
@@ -79,6 +80,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="font-medium text-muted-foreground">
             {t("role")}: {role ? roleLabel(role, lang) : "—"}
           </div>
+          <NotificationsBell />
         </header>
         <div className="flex-1 overflow-y-auto p-6">
           {children}

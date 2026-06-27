@@ -160,7 +160,6 @@ const translations = {
     
     // General
     search: "Search...",
-    notifications: "Notifications",
     settings: "Settings",
     language: "اللغة العربية",
     
@@ -252,6 +251,42 @@ const translations = {
     myRequests: "My Requests",
     loading: "Loading...",
     role: "Role",
+
+    // Notifications
+    notifications: "Notifications",
+    noNotifications: "You're all caught up!",
+    markAllRead: "Mark all read",
+
+    // Kanban
+    kanbanPlanning: "Planning",
+    kanbanInProgress: "In Progress",
+    kanbanReview: "Review",
+    kanbanCompleted: "Completed",
+    moveToNext: "Move forward",
+    moveToPrev: "Move back",
+    kanbanView: "Kanban",
+    listView: "List",
+    projectsCount: "projects",
+
+    // Service tracking
+    trackingTitle: "Request Timeline",
+    trackPending: "Submitted",
+    trackReviewing: "Under Review",
+    trackApproved: "Approved",
+    trackInProgress: "In Progress",
+    trackCompleted: "Completed",
+    viewTracking: "Track",
+
+    // Quote comparison
+    compareQuotes: "Compare Quotes",
+    allOrders: "All Orders",
+    rfqOrders: "RFQ Quotes",
+    compareSupplier: "Supplier",
+    comparePrice: "Price",
+    compareItems: "Items",
+    compareStatus: "Status",
+    selectQuote: "Select this quote",
+    poOrders: "Purchase Orders",
   },
   ar: {
     // Brand
@@ -403,7 +438,6 @@ const translations = {
     
     // General
     search: "بحث...",
-    notifications: "الإشعارات",
     settings: "الإعدادات",
     language: "English",
     
@@ -495,6 +529,42 @@ const translations = {
     myRequests: "طلباتي",
     loading: "جارٍ التحميل...",
     role: "الدور",
+
+    // Notifications
+    notifications: "الإشعارات",
+    noNotifications: "لا توجد إشعارات جديدة",
+    markAllRead: "تحديد الكل كمقروء",
+
+    // Kanban
+    kanbanPlanning: "التخطيط",
+    kanbanInProgress: "قيد التنفيذ",
+    kanbanReview: "المراجعة",
+    kanbanCompleted: "مكتملة",
+    moveToNext: "تقديم",
+    moveToPrev: "تأخير",
+    kanbanView: "كانبان",
+    listView: "قائمة",
+    projectsCount: "مشاريع",
+
+    // Service tracking
+    trackingTitle: "مسار الطلب",
+    trackPending: "مُقدَّم",
+    trackReviewing: "قيد المراجعة",
+    trackApproved: "مُعتمَد",
+    trackInProgress: "قيد التنفيذ",
+    trackCompleted: "مكتمل",
+    viewTracking: "تتبع",
+
+    // Quote comparison
+    compareQuotes: "مقارنة العروض",
+    allOrders: "جميع الطلبات",
+    rfqOrders: "عروض الأسعار",
+    compareSupplier: "المورد",
+    comparePrice: "السعر",
+    compareItems: "البنود",
+    compareStatus: "الحالة",
+    selectQuote: "اختر هذا العرض",
+    poOrders: "أوامر الشراء",
   }
 };
 
