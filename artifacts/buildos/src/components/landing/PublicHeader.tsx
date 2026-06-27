@@ -2,8 +2,9 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
+import { useCart } from "@/lib/cart";
 import { Button } from "@/components/ui/button";
-import { Globe } from "lucide-react";
+import { Globe, ShoppingCart } from "lucide-react";
 
 const sections = [
   { id: "services", key: "services" },
@@ -14,6 +15,7 @@ const sections = [
 
 export function PublicHeader() {
   const { t, lang, setLang } = useI18n();
+  const { totalCount, openCart } = useCart();
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -43,11 +45,7 @@ export function PublicHeader() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 + i * 0.06, duration: 0.4 }}
             >
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => scrollTo(s.id)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => scrollTo(s.id)}>
                 {t(s.key as any)}
               </Button>
             </motion.div>
@@ -64,6 +62,31 @@ export function PublicHeader() {
             <Globe className="w-4 h-4" />
             {t("language")}
           </Button>
+
+          {/* Cart icon */}
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="relative gap-2"
+              onClick={openCart}
+              aria-label={t("cartTitle")}
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span className="hidden sm:inline">{t("cartTitle")}</span>
+              {totalCount > 0 && (
+                <motion.span
+                  key={totalCount}
+                  initial={{ scale: 0.5 }}
+                  animate={{ scale: 1 }}
+                  className="absolute -top-2 -end-2 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center"
+                >
+                  {totalCount > 99 ? "99+" : totalCount}
+                </motion.span>
+              )}
+            </Button>
+          </motion.div>
+
           <Link href="/login">
             <Button variant="ghost" size="sm">{t("login")}</Button>
           </Link>

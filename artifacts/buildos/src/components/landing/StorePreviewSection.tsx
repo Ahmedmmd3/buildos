@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
+import { useCart } from "@/lib/cart";
 import { useListMaterials, useListMaterialCategories } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,16 +11,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
-import { Star, Search, Package } from "lucide-react";
+import { Star, Search, Package, ShoppingCart, Check } from "lucide-react";
 import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
+import { useToast } from "@/hooks/use-toast";
 
 export function StorePreviewSection() {
   const { t, lang } = useI18n();
   const gate = useGate();
   const [, setLocation] = useLocation();
+  const { addToCart, openCart } = useCart();
+  const { toast } = useToast();
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [justAdded, setJustAdded] = useState<number | null>(null);
   const { data: categories } = useListMaterialCategories();
   const { data: materials } = useListMaterials(category ? { category } : undefined);
 
@@ -30,6 +35,30 @@ export function StorePreviewSection() {
   });
   const filtered = showAll ? matched : matched.slice(0, 8);
   const hasMore = matched.length > 8;
+
+  const handleAddToCart = (m: (typeof filtered)[0]) => {
+    addToCart({
+      id: m.id,
+      nameEn: m.nameEn,
+      nameAr: m.nameAr,
+      price: m.price,
+      unit: m.unit,
+      imageUrl: m.imageUrl,
+      supplierName: m.supplierName,
+      category: m.category,
+    });
+    setJustAdded(m.id);
+    setTimeout(() => setJustAdded(null), 1800);
+    toast({
+      title: t("addedToCart"),
+      description: lang === "ar" ? m.nameAr : m.nameEn,
+      action: (
+        <Button size="sm" variant="outline" onClick={openCart}>
+          {t("viewCart")}
+        </Button>
+      ) as any,
+    });
+  };
 
   return (
     <section id="store" className="bg-card/40 border-y border-border py-20 scroll-mt-20">
@@ -99,12 +128,24 @@ export function StorePreviewSection() {
                       <div className="text-xs text-muted-foreground">/ {m.unit}</div>
                     </div>
                     <div className="flex gap-1">
-                      <Button size="sm" variant="outline" onClick={() => gate(() => setLocation("/app/orders"))}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => gate(() => setLocation("/app/orders"))}
+                      >
                         {t("requestQuote")}
                       </Button>
-                      <Button size="sm" onClick={() => gate(() => setLocation("/app/store"))}>
-                        {t("addToCart")}
-                      </Button>
+                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                        <Button
+                          size="sm"
+                          variant={justAdded === m.id ? "secondary" : "default"}
+                          className="gap-1.5 transition-all"
+                          onClick={() => handleAddToCart(m)}
+                        >
+                          <AnimatedCartIcon added={justAdded === m.id} />
+                          {justAdded === m.id ? t("added") : t("addToCart")}
+                        </Button>
+                      </motion.div>
                     </div>
                   </div>
                 </CardContent>
@@ -127,5 +168,18 @@ export function StorePreviewSection() {
         )}
       </div>
     </section>
+  );
+}
+
+function AnimatedCartIcon({ added }: { added: boolean }) {
+  return (
+    <motion.span
+      key={added ? "check" : "cart"}
+      initial={{ scale: 0.6, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
+      {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingCart className="w-3.5 h-3.5" />}
+    </motion.span>
   );
 }

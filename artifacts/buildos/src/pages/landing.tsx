@@ -8,6 +8,7 @@ import { SuppliersSection } from "@/components/landing/SuppliersSection";
 import { CalculatorSection } from "@/components/landing/CalculatorSection";
 import { AssistantSection } from "@/components/landing/AssistantSection";
 import { PublicFooter } from "@/components/landing/PublicFooter";
+import { CartDrawer } from "@/components/landing/CartDrawer";
 
 export default function Landing() {
   return (
@@ -23,6 +24,7 @@ export default function Landing() {
         <AssistantSection />
       </main>
       <PublicFooter />
+      <CartDrawer />
     </div>
   );
 }
