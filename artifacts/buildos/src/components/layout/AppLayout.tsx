@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { roleLabel } from "@/lib/labels";
+import { canAccess, type AppRoute } from "@/lib/permissions";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { lang, t, setLang } = useI18n();
@@ -26,16 +27,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     setLang(lang === "ar" ? "en" : "ar");
   };
 
-  const navItems = [
-    { href: "/app", label: t("dashboard"), icon: LayoutDashboard },
-    { href: "/app/projects", label: t("projects"), icon: Briefcase },
-    { href: "/app/services", label: t("services"), icon: Wrench },
-    { href: "/app/store", label: t("store"), icon: ShoppingCart },
-    { href: "/app/orders", label: t("orders"), icon: ClipboardList },
-    { href: "/app/suppliers", label: t("suppliers"), icon: Users },
-    { href: "/app/contracts", label: t("contracts"), icon: FileText },
-    { href: "/app/invoices", label: t("invoices"), icon: Receipt },
-  ];
+  const navItems = (
+    [
+      { href: "/app", label: t("dashboard"), icon: LayoutDashboard },
+      { href: "/app/projects", label: t("projects"), icon: Briefcase },
+      { href: "/app/services", label: t("services"), icon: Wrench },
+      { href: "/app/store", label: t("store"), icon: ShoppingCart },
+      { href: "/app/orders", label: t("orders"), icon: ClipboardList },
+      { href: "/app/suppliers", label: t("suppliers"), icon: Users },
+      { href: "/app/contracts", label: t("contracts"), icon: FileText },
+      { href: "/app/invoices", label: t("invoices"), icon: Receipt },
+    ] satisfies { href: AppRoute; label: string; icon: typeof LayoutDashboard }[]
+  ).filter((item) => canAccess(role, item.href));
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">

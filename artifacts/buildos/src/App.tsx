@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { I18nProvider } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { canAccess, type AppRoute } from "@/lib/permissions";
 import { AppLayout } from "@/components/layout/AppLayout";
 
 import Landing from "@/pages/landing";
@@ -22,9 +23,10 @@ import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
-  const { isAuthenticated } = useAuth();
+function ProtectedRoute({ component: Component, route }: { component: React.ComponentType; route: AppRoute }) {
+  const { isAuthenticated, role } = useAuth();
   if (!isAuthenticated) return <Redirect to="/login" />;
+  if (!canAccess(role, route)) return <Redirect to="/app" />;
   return (
     <AppLayout>
       <Component />
@@ -39,28 +41,28 @@ function Router() {
       <Route path="/login" component={Login} />
       
       <Route path="/app">
-        <ProtectedRoute component={Dashboard} />
+        <ProtectedRoute component={Dashboard} route="/app" />
       </Route>
       <Route path="/app/projects">
-        <ProtectedRoute component={Projects} />
+        <ProtectedRoute component={Projects} route="/app/projects" />
       </Route>
       <Route path="/app/services">
-        <ProtectedRoute component={Services} />
+        <ProtectedRoute component={Services} route="/app/services" />
       </Route>
       <Route path="/app/store">
-        <ProtectedRoute component={Store} />
+        <ProtectedRoute component={Store} route="/app/store" />
       </Route>
       <Route path="/app/orders">
-        <ProtectedRoute component={Orders} />
+        <ProtectedRoute component={Orders} route="/app/orders" />
       </Route>
       <Route path="/app/suppliers">
-        <ProtectedRoute component={Suppliers} />
+        <ProtectedRoute component={Suppliers} route="/app/suppliers" />
       </Route>
       <Route path="/app/contracts">
-        <ProtectedRoute component={Contracts} />
+        <ProtectedRoute component={Contracts} route="/app/contracts" />
       </Route>
       <Route path="/app/invoices">
-        <ProtectedRoute component={Invoices} />
+        <ProtectedRoute component={Invoices} route="/app/invoices" />
       </Route>
       
       <Route component={NotFound} />
