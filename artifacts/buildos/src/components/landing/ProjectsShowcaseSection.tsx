@@ -4,6 +4,7 @@ import { SHOWCASE_PROJECTS, ShowcaseProject } from "@/lib/content";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MapPin } from "lucide-react";
+import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 
 function BeforeAfter({ project }: { project: ShowcaseProject }) {
   const { t, lang } = useI18n();
@@ -43,11 +44,14 @@ function BeforeAfter({ project }: { project: ShowcaseProject }) {
           else if (e.key === "End") setPos(100);
         }}
       >
-        {/* After (completed) */}
-        <img src={project.afterImage} alt={`${bi(project.title)} — ${afterLabel}`} className="absolute inset-0 w-full h-full object-cover" draggable={false} />
+        <img
+          src={project.afterImage}
+          alt={`${bi(project.title)} — ${afterLabel}`}
+          className="absolute inset-0 w-full h-full object-cover"
+          draggable={false}
+        />
         <Badge className="absolute top-2 end-2 z-20">{afterLabel}</Badge>
 
-        {/* Before (construction phase), clipped */}
         <div className="absolute inset-0 overflow-hidden" style={{ width: `${pos}%` }}>
           <img
             src={project.beforeImage}
@@ -59,7 +63,6 @@ function BeforeAfter({ project }: { project: ShowcaseProject }) {
           <Badge variant="secondary" className="absolute top-2 start-2 z-20">{beforeLabel}</Badge>
         </div>
 
-        {/* Handle */}
         <div className="absolute top-0 bottom-0 z-10 w-0.5 bg-white shadow-lg" style={{ left: `${pos}%` }}>
           <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center text-primary text-xs font-bold">
             ⇄
@@ -84,15 +87,17 @@ export function ProjectsShowcaseSection() {
   const { t } = useI18n();
   return (
     <section id="projects" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <div className="text-center max-w-2xl mx-auto mb-12">
+      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
         <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("projectsHeading")}</h2>
         <p className="text-muted-foreground">{t("projectsTagline")}</p>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      </FadeUp>
+      <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {SHOWCASE_PROJECTS.map((p) => (
-          <BeforeAfter key={p.key} project={p} />
+          <StaggerItem key={p.key}>
+            <BeforeAfter project={p} />
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGrid>
     </section>
   );
 }

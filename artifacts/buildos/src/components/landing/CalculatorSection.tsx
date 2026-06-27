@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { FINISH_TIERS, calculateBuild, CalcResult } from "@/lib/content";
 import { formatCurrency } from "@/lib/format";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Calculator, Coins, Clock, Layers } from "lucide-react";
+import { FadeUp, SlideLeft, SlideRight } from "./motion";
 
 export function CalculatorSection() {
   const { t, lang } = useI18n();
@@ -24,112 +26,149 @@ export function CalculatorSection() {
 
   return (
     <section id="calculator" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <div className="text-center max-w-2xl mx-auto mb-12">
+      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
         <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("calcHeading")}</h2>
         <p className="text-muted-foreground">{t("calcTagline")}</p>
-      </div>
+      </FadeUp>
 
       <div className="grid lg:grid-cols-2 gap-6 items-stretch">
-        <Card>
-          <CardContent className="p-6 space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="calc-area">{t("buildArea")}</Label>
-              <Input
-                id="calc-area"
-                type="number"
-                min={20}
-                value={area}
-                onChange={(e) => setArea(Math.max(0, Number(e.target.value)))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="calc-floors">{t("floors")}</Label>
-              <Input
-                id="calc-floors"
-                type="number"
-                min={1}
-                max={20}
-                value={floors}
-                onChange={(e) => setFloors(Math.max(1, Number(e.target.value)))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("finishLevel")}</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {FINISH_TIERS.map((f) => (
-                  <button
-                    key={f.key}
-                    onClick={() => setTier(f.key)}
-                    className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
-                      tier === f.key
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:border-primary/50"
-                    }`}
+        <SlideLeft>
+          <Card className="h-full">
+            <CardContent className="p-6 space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="calc-area">{t("buildArea")}</Label>
+                <Input
+                  id="calc-area"
+                  type="number"
+                  min={20}
+                  value={area}
+                  onChange={(e) => setArea(Math.max(0, Number(e.target.value)))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="calc-floors">{t("floors")}</Label>
+                <Input
+                  id="calc-floors"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={floors}
+                  onChange={(e) => setFloors(Math.max(1, Number(e.target.value)))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("finishLevel")}</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {FINISH_TIERS.map((f) => (
+                    <button
+                      key={f.key}
+                      onClick={() => setTier(f.key)}
+                      className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
+                        tier === f.key
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      {lang === "ar" ? f.label.ar : f.label.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                <Button size="lg" className="w-full gap-2" onClick={run}>
+                  <Calculator className="w-5 h-5" />
+                  {t("calculate")}
+                </Button>
+              </motion.div>
+            </CardContent>
+          </Card>
+        </SlideLeft>
+
+        <SlideRight>
+          <Card className="bg-card/60 h-full">
+            <CardContent className="p-6 h-full flex flex-col">
+              <AnimatePresence mode="wait">
+                {result ? (
+                  <motion.div
+                    key="result"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-5 flex-1"
                   >
-                    {lang === "ar" ? f.label.ar : f.label.en}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <Button size="lg" className="w-full gap-2" onClick={run}>
-              <Calculator className="w-5 h-5" />
-              {t("calculate")}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/60">
-          <CardContent className="p-6 h-full flex flex-col">
-            {result ? (
-              <div className="space-y-5 flex-1">
-                <div className="rounded-xl bg-primary/10 p-5 text-center">
-                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-1">
-                    <Coins className="w-4 h-4" />
-                    {t("estimatedCost")}
-                  </div>
-                  <div className="text-3xl font-bold text-primary">{formatCurrency(result.cost, lang)}</div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {t("totalBuiltArea")}: {nf.format(result.totalArea)} m²
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-sm font-semibold mb-2">{t("materialsNeeded")}</div>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { icon: Layers, label: t("cementTons"), value: result.cement },
-                      { icon: Layers, label: t("steelTons"), value: result.steel },
-                      { icon: Layers, label: t("blocksUnits"), value: result.blocks },
-                    ].map((m, i) => (
-                      <div key={i} className="rounded-lg border border-border p-3 text-center">
-                        <m.icon className="w-4 h-4 mx-auto text-muted-foreground mb-1" />
-                        <div className="text-lg font-bold">{nf.format(m.value)}</div>
-                        <div className="text-[11px] text-muted-foreground leading-tight">{m.label}</div>
+                    <motion.div
+                      className="rounded-xl bg-primary/10 p-5 text-center"
+                      initial={{ scale: 0.95 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-1">
+                        <Coins className="w-4 h-4" />
+                        {t("estimatedCost")}
                       </div>
-                    ))}
-                  </div>
-                </div>
+                      <div className="text-3xl font-bold text-primary">{formatCurrency(result.cost, lang)}</div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {t("totalBuiltArea")}: {nf.format(result.totalArea)} m²
+                      </div>
+                    </motion.div>
 
-                <div className="rounded-lg border border-border p-4 flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    {t("estimatedDuration")}
-                  </span>
-                  <span className="font-bold">
-                    {nf.format(result.months)} {t("monthsUnit")}
-                  </span>
-                </div>
+                    <div>
+                      <div className="text-sm font-semibold mb-2">{t("materialsNeeded")}</div>
+                      <div className="grid grid-cols-3 gap-3">
+                        {[
+                          { icon: Layers, label: t("cementTons"), value: result.cement },
+                          { icon: Layers, label: t("steelTons"), value: result.steel },
+                          { icon: Layers, label: t("blocksUnits"), value: result.blocks },
+                        ].map((m, i) => (
+                          <motion.div
+                            key={i}
+                            className="rounded-lg border border-border p-3 text-center"
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.1 + i * 0.08, duration: 0.4 }}
+                          >
+                            <m.icon className="w-4 h-4 mx-auto text-muted-foreground mb-1" />
+                            <div className="text-lg font-bold">{nf.format(m.value)}</div>
+                            <div className="text-[11px] text-muted-foreground leading-tight">{m.label}</div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
 
-                <p className="text-xs text-muted-foreground">{t("disclaimerEstimate")}</p>
-              </div>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground py-12">
-                <Calculator className="w-12 h-12 mb-3 opacity-40" />
-                <p className="text-sm max-w-xs">{t("calcTagline")}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    <div className="rounded-lg border border-border p-4 flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Clock className="w-4 h-4" />
+                        {t("estimatedDuration")}
+                      </span>
+                      <span className="font-bold">
+                        {nf.format(result.months)} {t("monthsUnit")}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">{t("disclaimerEstimate")}</p>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground py-12"
+                  >
+                    <motion.div
+                      animate={{ rotate: [0, -8, 8, -8, 0], opacity: [0.4, 0.6, 0.4] }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                      <Calculator className="w-12 h-12 mb-3" />
+                    </motion.div>
+                    <p className="text-sm max-w-xs">{t("calcTagline")}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </CardContent>
+          </Card>
+        </SlideRight>
       </div>
     </section>
   );

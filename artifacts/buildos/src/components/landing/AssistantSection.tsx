@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
 import { FINISH_TIERS, calculateBuild } from "@/lib/content";
@@ -7,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Bot, User, Send, Save, UserCog } from "lucide-react";
+import { FadeUp } from "./motion";
 
 interface Msg {
   role: "user" | "assistant";
@@ -15,7 +17,6 @@ interface Msg {
 }
 
 function answer(text: string, lang: "ar" | "en"): { text: string; showSave: boolean } {
-  const t = text.toLowerCase();
   const areaMatch = text.match(/(\d{2,5})/);
   const area = areaMatch ? Number(areaMatch[1]) : null;
 
@@ -53,8 +54,8 @@ function answer(text: string, lang: "ar" | "en"): { text: string; showSave: bool
       showSave: true,
       text:
         lang === "ar"
-          ? "تجديد الواجهة يبدأ عادةً من 9,000 ريال ويعتمد على المساحة ونوع الكسوة (حجر، زجاج، كلادينج). أرسل لي مساحة الواجهة لتقدير أدق، أو جرّب أداة المعاينة لرؤية الخيارات."
-          : "Facade renovation typically starts from SAR 9,000 and depends on area and cladding type (stone, glass, ACP). Share the facade area for a closer estimate, or try the visualizer to preview options.",
+          ? "تجديد الواجهة يبدأ عادةً من 9,000 ريال ويعتمد على المساحة ونوع الكسوة (حجر، زجاج، كلادينج). أرسل لي مساحة الواجهة لتقدير أدق."
+          : "Facade renovation typically starts from SAR 9,000 and depends on area and cladding type (stone, glass, ACP). Share the facade area for a closer estimate.",
     };
   }
 
@@ -100,84 +101,103 @@ export function AssistantSection() {
   return (
     <section id="assistant" className="bg-card/40 border-y border-border py-20 scroll-mt-20">
       <div className="container mx-auto px-6 max-w-3xl">
-        <div className="text-center mb-10">
+        <FadeUp className="text-center mb-10">
           <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("assistantHeading")}</h2>
           <p className="text-muted-foreground">{t("assistantTagline")}</p>
-        </div>
+        </FadeUp>
 
-        <Card className="flex flex-col h-[28rem] overflow-hidden">
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((m, i) => (
-              <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                    m.role === "user" ? "bg-secondary" : "bg-primary/10"
-                  }`}
-                >
-                  {m.role === "user" ? (
-                    <User className="w-4 h-4" />
-                  ) : (
-                    <Bot className="w-4 h-4 text-primary" />
-                  )}
-                </div>
-                <div className={`max-w-[80%] ${m.role === "user" ? "text-end" : ""}`}>
-                  <div
-                    className={`inline-block rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                      m.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-secondary text-foreground"
-                    }`}
+        <FadeUp delay={0.15}>
+          <Card className="flex flex-col h-[28rem] overflow-hidden">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+              <AnimatePresence initial={false}>
+                {messages.map((m, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}
                   >
-                    {m.text}
-                  </div>
-                  {m.showSave && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
-                        <Save className="w-3.5 h-3.5" />
-                        {t("saveProject")}
-                      </Button>
-                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
-                        <UserCog className="w-3.5 h-3.5" />
-                        {t("contactEngineer")}
-                      </Button>
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                        m.role === "user" ? "bg-secondary" : "bg-primary/10"
+                      }`}
+                    >
+                      {m.role === "user" ? (
+                        <User className="w-4 h-4" />
+                      ) : (
+                        <Bot className="w-4 h-4 text-primary" />
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="border-t border-border p-3 space-y-2">
-            <div className="flex flex-wrap gap-2">
-              {suggestions.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => submit(s)}
-                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary/50 hover:text-foreground transition-colors"
-                >
-                  {s}
-                </button>
-              ))}
+                    <div className={`max-w-[80%] ${m.role === "user" ? "text-end" : ""}`}>
+                      <div
+                        className={`inline-block rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                          m.role === "user"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-foreground"
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                      {m.showSave && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.2, duration: 0.3 }}
+                          className="mt-2 flex flex-wrap gap-2"
+                        >
+                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
+                            <Save className="w-3.5 h-3.5" />
+                            {t("saveProject")}
+                          </Button>
+                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
+                            <UserCog className="w-3.5 h-3.5" />
+                            {t("contactEngineer")}
+                          </Button>
+                        </motion.div>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
-              }}
-            >
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t("assistantPlaceholder")}
-                className="bg-background"
-              />
-              <Button type="submit" size="icon" className="shrink-0">
-                <Send className="w-4 h-4" />
-              </Button>
-            </form>
-          </div>
-        </Card>
+
+            <div className="border-t border-border p-3 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((s) => (
+                  <motion.button
+                    key={s}
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => submit(s)}
+                    className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary/50 hover:text-foreground transition-colors"
+                  >
+                    {s}
+                  </motion.button>
+                ))}
+              </div>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
+              >
+                <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={t("assistantPlaceholder")}
+                  className="bg-background"
+                />
+                <motion.div whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.93 }}>
+                  <Button type="submit" size="icon" className="shrink-0">
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </motion.div>
+              </form>
+            </div>
+          </Card>
+        </FadeUp>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
 import { SERVICES, ServiceContent } from "@/lib/content";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Clock, ArrowUpRight } from "lucide-react";
 import * as Icons from "lucide-react";
+import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 
 function ServiceIcon({ name, className }: { name: string; className?: string }) {
   const map: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -36,45 +38,50 @@ export function ServicesSection() {
 
   return (
     <section id="services" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <div className="text-center max-w-2xl mx-auto mb-12">
+      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
         <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("servicesHeading")}</h2>
         <p className="text-muted-foreground">{t("servicesTagline")}</p>
-      </div>
+      </FadeUp>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {SERVICES.map((s) => (
-          <Card
-            key={s.key}
-            className="group hover:border-primary/50 hover:shadow-lg transition-all cursor-pointer"
-            onClick={() => setActive(s)}
-          >
-            <CardHeader>
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-2 group-hover:bg-primary/20 transition-colors">
-                <ServiceIcon name={s.icon} className="w-6 h-6 text-primary" />
-              </div>
-              <CardTitle className="text-lg flex items-center justify-between gap-2">
-                {bi(s.name)}
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground min-h-[3rem]">{bi(s.desc)}</p>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {t("startingFrom")}{" "}
-                  <span className="font-semibold text-foreground">
-                    {formatCurrency(s.priceFrom, lang)}
+          <StaggerItem key={s.key}>
+            <Card
+              className="group hover:border-primary/50 hover:shadow-lg transition-all cursor-pointer h-full"
+              onClick={() => setActive(s)}
+            >
+              <CardHeader>
+                <motion.div
+                  className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-2"
+                  whileHover={{ scale: 1.12, backgroundColor: "hsl(var(--primary)/0.2)" }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <ServiceIcon name={s.icon} className="w-6 h-6 text-primary" />
+                </motion.div>
+                <CardTitle className="text-lg flex items-center justify-between gap-2">
+                  {bi(s.name)}
+                  <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground min-h-[3rem]">{bi(s.desc)}</p>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {t("startingFrom")}{" "}
+                    <span className="font-semibold text-foreground">
+                      {formatCurrency(s.priceFrom, lang)}
+                    </span>
                   </span>
-                </span>
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <Clock className="w-3.5 h-3.5" />
-                  {bi(s.duration)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Clock className="w-3.5 h-3.5" />
+                    {bi(s.duration)}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGrid>
 
       <Dialog open={!!active} onOpenChange={(o) => !o && setActive(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
