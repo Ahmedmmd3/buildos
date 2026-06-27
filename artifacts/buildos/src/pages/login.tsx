@@ -9,15 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Globe, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, Loader2, Building2, HardHat, User, Truck, ShieldCheck } from "lucide-react";
 
-const DEMO_ACCOUNTS: { email: string; role: "client" | "engineer" | "contractor" | "supplier" | "admin" }[] = [
-  { email: "client@buildos.sa", role: "client" },
-  { email: "engineer@buildos.sa", role: "engineer" },
-  { email: "contractor@buildos.sa", role: "contractor" },
-  { email: "supplier@buildos.sa", role: "supplier" },
-  { email: "admin@buildos.sa", role: "admin" },
+type DemoRole = "client" | "engineer" | "contractor" | "supplier" | "admin";
+
+const DEMO_ACCOUNTS: { email: string; role: DemoRole; descKey: string }[] = [
+  { email: "client@buildos.sa",     role: "client",     descKey: "roleDescClient" },
+  { email: "engineer@buildos.sa",   role: "engineer",   descKey: "roleDescEngineer" },
+  { email: "contractor@buildos.sa", role: "contractor", descKey: "roleDescContractor" },
+  { email: "supplier@buildos.sa",   role: "supplier",   descKey: "roleDescSupplier" },
+  { email: "admin@buildos.sa",      role: "admin",      descKey: "roleDescAdmin" },
 ];
+
+const ROLE_ICONS: Record<DemoRole, React.ComponentType<{ className?: string }>> = {
+  client:     User,
+  engineer:   HardHat,
+  contractor: Building2,
+  supplier:   Truck,
+  admin:      ShieldCheck,
+};
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -39,7 +49,7 @@ export default function Login() {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role as "client" | "engineer" | "contractor" | "supplier" | "admin",
+        role: user.role as DemoRole,
       });
       toast({ title: t("welcomeBack"), description: user.name });
       setLocation("/app");
@@ -55,6 +65,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-muted flex flex-col items-center justify-center p-4">
+      {/* Back to home */}
       <div className="absolute top-4 start-4">
         <Link href="/">
           <Button variant="ghost" className="gap-2">
@@ -63,6 +74,7 @@ export default function Login() {
           </Button>
         </Link>
       </div>
+      {/* Language toggle */}
       <div className="absolute top-4 end-4">
         <Button variant="outline" className="gap-2" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
           <Globe className="w-4 h-4" />
@@ -70,12 +82,14 @@ export default function Login() {
         </Button>
       </div>
 
-      <div className="w-full max-w-md space-y-6">
+      <div className="w-full max-w-md space-y-5">
+        {/* Brand header */}
         <div className="text-center">
           <h1 className="text-4xl font-bold text-primary mb-2">{t("brandName")}</h1>
-          <p className="text-muted-foreground">{t("loginSubtitle")}</p>
+          <p className="text-muted-foreground text-sm">{t("loginSubtitle")}</p>
         </div>
 
+        {/* Login form */}
         <Card>
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -89,6 +103,7 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("emailPlaceholder")}
+                  dir="ltr"
                 />
               </div>
               <div className="space-y-2">
@@ -101,9 +116,10 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t("passwordPlaceholder")}
+                  dir="ltr"
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+              <Button type="submit" className="w-full gap-2" disabled={loginMutation.isPending}>
                 {loginMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loginMutation.isPending ? t("signingIn") : t("signInButton")}
               </Button>
@@ -111,23 +127,44 @@ export default function Login() {
           </CardContent>
         </Card>
 
+        {/* Demo accounts */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t("demoAccounts")}</CardTitle>
-            <CardDescription>{t("demoAccountsHint")}</CardDescription>
+            <CardDescription className="text-xs">{t("demoAccountsHint")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => fillDemo(acc.email)}
-                className="flex items-center justify-between rounded-md border p-3 text-start transition-colors hover:border-primary hover:bg-accent"
-              >
-                <span className="font-medium">{roleLabel(acc.role, lang)}</span>
-                <span className="text-sm text-muted-foreground" dir="ltr">{acc.email}</span>
-              </button>
-            ))}
+            {DEMO_ACCOUNTS.map((acc) => {
+              const Icon = ROLE_ICONS[acc.role];
+              const isSelected = email === acc.email;
+              return (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => fillDemo(acc.email)}
+                  className={`flex items-center gap-3 rounded-lg border p-3 text-start transition-colors ${
+                    isSelected
+                      ? "border-primary bg-primary/5"
+                      : "hover:border-primary/50 hover:bg-accent"
+                  }`}
+                >
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                    isSelected ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+                  }`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-sm">{roleLabel(acc.role, lang)}</span>
+                      <span className="text-xs text-muted-foreground shrink-0" dir="ltr">{acc.email}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-tight">
+                      {t(acc.descKey as any)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </CardContent>
         </Card>
       </div>

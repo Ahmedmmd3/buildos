@@ -3,6 +3,7 @@ import { PublicHeader } from "@/components/landing/PublicHeader";
 import { Hero } from "@/components/landing/Hero";
 import { ServicesSection } from "@/components/landing/ServicesSection";
 import { StorePreviewSection } from "@/components/landing/StorePreviewSection";
+import { VisualizerSection } from "@/components/landing/VisualizerSection";
 import { ProjectsShowcaseSection } from "@/components/landing/ProjectsShowcaseSection";
 import { SuppliersSection } from "@/components/landing/SuppliersSection";
 import { CalculatorSection } from "@/components/landing/CalculatorSection";
@@ -18,6 +19,7 @@ export default function Landing() {
         <Hero />
         <ServicesSection />
         <StorePreviewSection />
+        <VisualizerSection />
         <ProjectsShowcaseSection />
         <SuppliersSection />
         <CalculatorSection />

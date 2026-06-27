@@ -287,6 +287,44 @@ const translations = {
     compareStatus: "Status",
     selectQuote: "Select this quote",
     poOrders: "Purchase Orders",
+
+    // Service request management (admin/engineer)
+    manageRequests: "Manage Requests",
+    allRequests: "All Client Requests",
+    assignEngineer: "Assign engineer",
+    changeStatus: "Change Status",
+    saveChanges: "Save",
+    clientLabel: "Client",
+    requestUpdated: "Request updated",
+    requestUpdateError: "Update failed",
+    engineerPlaceholder: "Engineer name",
+    noRequestsYet: "No service requests yet",
+
+    // Visualizer section
+    visualizerHeading: "AI Interior Visualizer",
+    visualizerTagline: "Upload a room photo and instantly preview marble, paint, or lighting overlays — no sign-in needed.",
+    visualizerSaveHint: "Sign in to save this design to your project.",
+    terracotta: "Terracotta",
+    wood: "Wood",
+    warmLight: "Warm Light",
+    uploadYourPhoto: "Upload your photo",
+    orUseSample: "or use sample room",
+
+    // Role descriptions (login page)
+    roleDescClient: "Request services, track projects, and manage purchases.",
+    roleDescEngineer: "Manage engineering services and supervise projects.",
+    roleDescContractor: "Submit bids and execute construction contracts.",
+    roleDescSupplier: "List products, manage quotes and supply orders.",
+    roleDescAdmin: "Full access to all platform features and settings.",
+
+    // Footer links
+    footerServices: "Services",
+    footerStore: "Store",
+    footerCalculator: "Calculator",
+    footerContact: "Contact",
+    footerPrivacy: "Privacy",
+    footerPlatform: "Platform",
+    footerCompany: "Company",
   },
   ar: {
     // Brand
@@ -565,6 +603,44 @@ const translations = {
     compareStatus: "الحالة",
     selectQuote: "اختر هذا العرض",
     poOrders: "أوامر الشراء",
+
+    // Service request management (admin/engineer)
+    manageRequests: "إدارة الطلبات",
+    allRequests: "جميع طلبات العملاء",
+    assignEngineer: "تعيين مهندس",
+    changeStatus: "تغيير الحالة",
+    saveChanges: "حفظ",
+    clientLabel: "العميل",
+    requestUpdated: "تم تحديث الطلب",
+    requestUpdateError: "فشل التحديث",
+    engineerPlaceholder: "اسم المهندس",
+    noRequestsYet: "لا توجد طلبات خدمة بعد",
+
+    // Visualizer section
+    visualizerHeading: "المُصمِّم الذكي للتصور المرئي",
+    visualizerTagline: "ارفع صورة غرفة وشاهد فوراً معاينات الرخام والدهان والإضاءة — دون تسجيل دخول.",
+    visualizerSaveHint: "سجّل دخولك لحفظ هذا التصميم في مشروعك.",
+    terracotta: "تيراكوتا",
+    wood: "خشب",
+    warmLight: "إضاءة دافئة",
+    uploadYourPhoto: "ارفع صورتك",
+    orUseSample: "أو استخدم غرفة تجريبية",
+
+    // Role descriptions (login page)
+    roleDescClient: "اطلب الخدمات وتتبع المشاريع وأدر مشترياتك.",
+    roleDescEngineer: "أدر الخدمات الهندسية وأشرف على المشاريع.",
+    roleDescContractor: "قدّم عروض الأسعار ونفّذ عقود البناء.",
+    roleDescSupplier: "أدرج المنتجات وأدر عروض الأسعار وأوامر التوريد.",
+    roleDescAdmin: "وصول كامل لجميع ميزات المنصة والإعدادات.",
+
+    // Footer links
+    footerServices: "الخدمات",
+    footerStore: "المتجر",
+    footerCalculator: "الحاسبة",
+    footerContact: "تواصل معنا",
+    footerPrivacy: "الخصوصية",
+    footerPlatform: "المنصة",
+    footerCompany: "الشركة",
   }
 };
 
