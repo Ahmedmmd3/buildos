@@ -43,3 +43,5 @@ export * from './supplierInput';
 export * from './task';
 export * from './taskInput';
 export * from './taskUpdate';
+export * from './uploadUrlRequest';
+export * from './uploadUrlResponse';

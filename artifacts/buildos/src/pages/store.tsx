@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import {
   useListMaterials,
   useListMaterialCategories,
+  type Material,
 } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,16 +12,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
-import { Star, Search, Package } from "lucide-react";
+import { ProductFormDialog } from "@/components/store/ProductFormDialog";
+import { Star, Search, Package, Plus, Pencil } from "lucide-react";
 
 export default function Store() {
   const { t, lang } = useI18n();
+  const { role, user } = useAuth();
+  const canManage = role === "supplier" || role === "admin";
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Material | null>(null);
   const [category, setCategory] = useState<string>("");
   const [search, setSearch] = useState("");
   const { data: categories } = useListMaterialCategories();
   const { data: materials, isLoading } = useListMaterials(
     category ? { category } : undefined,
   );
+
+  const openAdd = () => {
+    setEditing(null);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (m: Material) => {
+    setEditing(m);
+    setDialogOpen(true);
+  };
 
   const filtered = materials?.filter((m) => {
     if (!search) return true;
@@ -31,9 +48,17 @@ export default function Store() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{t("store")}</h1>
-        <p className="text-muted-foreground mt-1">{t("storeSubtitle")}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">{t("store")}</h1>
+          <p className="text-muted-foreground mt-1">{t("storeSubtitle")}</p>
+        </div>
+        {canManage && (
+          <Button onClick={openAdd} className="gap-2 shrink-0">
+            <Plus className="w-4 h-4" />
+            {t("addProduct")}
+          </Button>
+        )}
       </div>
 
       <div className="relative max-w-md">
@@ -75,7 +100,7 @@ export default function Store() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((m) => (
             <Card key={m.id} className="flex flex-col overflow-hidden">
-              <div className="h-32 bg-secondary flex items-center justify-center">
+              <div className="relative h-32 bg-secondary flex items-center justify-center">
                 {m.imageUrl ? (
                   <img
                     src={m.imageUrl}
@@ -84,6 +109,17 @@ export default function Store() {
                   />
                 ) : (
                   <Package className="w-10 h-10 text-muted-foreground" />
+                )}
+                {canManage && (
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    onClick={() => openEdit(m)}
+                    className="absolute top-2 end-2 h-8 w-8 shadow-sm"
+                    aria-label={t("edit")}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
                 )}
               </div>
               <CardContent className="flex flex-col gap-2 flex-1 p-4">
@@ -111,6 +147,15 @@ export default function Store() {
             </Card>
           ))}
         </div>
+      )}
+
+      {canManage && (
+        <ProductFormDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          material={editing}
+          defaultSupplierName={user?.name}
+        />
       )}
     </div>
   );
