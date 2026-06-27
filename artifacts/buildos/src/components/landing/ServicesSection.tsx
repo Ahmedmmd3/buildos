@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
 import { SERVICES, ServiceContent } from "@/lib/content";
@@ -33,6 +34,7 @@ function ServiceIcon({ name, className }: { name: string; className?: string }) 
 export function ServicesSection() {
   const { t, lang } = useI18n();
   const gate = useGate();
+  const [, setLocation] = useLocation();
   const [active, setActive] = useState<ServiceContent | null>(null);
   const bi = (v: { en: string; ar: string }) => (lang === "ar" ? v.ar : v.en);
 
@@ -122,7 +124,11 @@ export function ServicesSection() {
                   </div>
                 </div>
 
-                <Button size="lg" className="w-full" onClick={() => gate()}>
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => gate(() => setLocation("/app/services"))}
+                >
                   {t("requestService")}
                 </Button>
               </div>

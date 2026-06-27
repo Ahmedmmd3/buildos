@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
 import { FINISH_TIERS, calculateBuild } from "@/lib/content";
@@ -71,6 +72,7 @@ function answer(text: string, lang: "ar" | "en"): { text: string; showSave: bool
 export function AssistantSection() {
   const { t, lang } = useI18n();
   const gate = useGate();
+  const [, setLocation] = useLocation();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -146,11 +148,11 @@ export function AssistantSection() {
                           transition={{ delay: 0.2, duration: 0.3 }}
                           className="mt-2 flex flex-wrap gap-2"
                         >
-                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
+                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate(() => setLocation("/app/projects"))}>
                             <Save className="w-3.5 h-3.5" />
                             {t("saveProject")}
                           </Button>
-                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate()}>
+                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => gate(() => setLocation("/app/services"))}>
                             <UserCog className="w-3.5 h-3.5" />
                             {t("contactEngineer")}
                           </Button>

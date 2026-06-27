@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useGate } from "@/lib/gate";
 import { useListMaterials, useListMaterialCategories } from "@workspace/api-client-react";
@@ -15,6 +16,7 @@ import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 export function StorePreviewSection() {
   const { t, lang } = useI18n();
   const gate = useGate();
+  const [, setLocation] = useLocation();
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -97,8 +99,12 @@ export function StorePreviewSection() {
                       <div className="text-xs text-muted-foreground">/ {m.unit}</div>
                     </div>
                     <div className="flex gap-1">
-                      <Button size="sm" variant="outline" onClick={() => gate()}>{t("requestQuote")}</Button>
-                      <Button size="sm" onClick={() => gate()}>{t("addToCart")}</Button>
+                      <Button size="sm" variant="outline" onClick={() => gate(() => setLocation("/app/orders"))}>
+                        {t("requestQuote")}
+                      </Button>
+                      <Button size="sm" onClick={() => gate(() => setLocation("/app/store"))}>
+                        {t("addToCart")}
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
