@@ -2,6 +2,8 @@ import React from "react";
 import { Link, useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
+import { CartDrawer } from "@/components/landing/CartDrawer";
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -23,6 +25,7 @@ import { canAccess, type AppRoute } from "@/lib/permissions";
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { lang, t, setLang } = useI18n();
   const { role, logout } = useAuth();
+  const { totalCount, openCart } = useCart();
   const [location] = useLocation();
 
   const toggleLang = () => {
@@ -82,12 +85,31 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="font-medium text-muted-foreground">
             {t("role")}: {role ? roleLabel(role, lang) : "—"}
           </div>
-          <NotificationsBell />
+          <div className="flex items-center gap-2">
+            {canAccess(role, "/app/store") && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={openCart}
+                className="relative"
+                aria-label={t("store")}
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {totalCount > 0 && (
+                  <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center px-1">
+                    {totalCount > 99 ? "99+" : totalCount}
+                  </span>
+                )}
+              </Button>
+            )}
+            <NotificationsBell />
+          </div>
         </header>
         <div className="flex-1 overflow-y-auto p-6">
           {children}
         </div>
       </main>
+      <CartDrawer />
     </div>
   );
 }

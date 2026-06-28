@@ -25,7 +25,7 @@ const ALL_ROUTES: AppRoute[] = [
 
 export const ROLE_ACCESS: Record<Exclude<Role, null>, AppRoute[]> = {
   admin: ALL_ROUTES,
-  client: ["/app", "/app/projects", "/app/services", "/app/contracts", "/app/invoices"],
+  client: ["/app", "/app/projects", "/app/services", "/app/store", "/app/contracts", "/app/invoices"],
   engineer: ["/app", "/app/projects", "/app/services", "/app/contracts", "/app/blueprints"],
   contractor: ["/app", "/app/projects", "/app/store", "/app/orders", "/app/blueprints"],
   supplier: ["/app", "/app/store", "/app/orders", "/app/suppliers"],

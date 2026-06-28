@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { useCart } from "@/lib/cart";
 import {
   useListMaterials,
   useListMaterialCategories,
@@ -13,16 +14,19 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
 import { ProductFormDialog } from "@/components/store/ProductFormDialog";
-import { Star, Search, Package, Plus, Pencil } from "lucide-react";
+import { Star, Search, Package, Plus, Pencil, ShoppingCart, Check } from "lucide-react";
 
 export default function Store() {
   const { t, lang } = useI18n();
   const { role, user } = useAuth();
+  const { addToCart, openCart, items } = useCart();
   const canManage = role === "supplier" || role === "admin";
+  const canBuy = role === "client" || role === "contractor" || role === "admin";
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Material | null>(null);
   const [category, setCategory] = useState<string>("");
   const [search, setSearch] = useState("");
+  const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
   const { data: categories } = useListMaterialCategories();
   const { data: materials, isLoading } = useListMaterials(
     category ? { category } : undefined,
@@ -36,6 +40,24 @@ export default function Store() {
   const openEdit = (m: Material) => {
     setEditing(m);
     setDialogOpen(true);
+  };
+
+  const handleAddToCart = (m: Material) => {
+    addToCart({
+      id: m.id,
+      nameEn: m.nameEn,
+      nameAr: m.nameAr,
+      price: m.price,
+      unit: m.unit,
+      imageUrl: m.imageUrl,
+      supplierName: m.supplierName,
+      category: m.category,
+    });
+    setAddedIds((prev) => new Set(prev).add(m.id));
+    openCart();
+    setTimeout(() => {
+      setAddedIds((prev) => { const s = new Set(prev); s.delete(m.id); return s; });
+    }, 2000);
   };
 
   const filtered = materials?.filter((m) => {
@@ -141,7 +163,19 @@ export default function Store() {
                     </div>
                     <div className="text-xs text-muted-foreground">/ {m.unit}</div>
                   </div>
-                  <Button size="sm">{t("addToOrder")}</Button>
+                  {canBuy && (
+                    <Button
+                      size="sm"
+                      variant={addedIds.has(m.id) ? "secondary" : "default"}
+                      className="gap-1.5 transition-all"
+                      onClick={() => handleAddToCart(m)}
+                    >
+                      {addedIds.has(m.id)
+                        ? <><Check className="w-3.5 h-3.5" />{t("addedToCart")}</>
+                        : <><ShoppingCart className="w-3.5 h-3.5" />{t("addToCart")}</>
+                      }
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
