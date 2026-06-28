@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { useListProjects, useUpdateProject } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,11 +30,13 @@ function columnIndex(status: string): number {
 
 export default function Projects() {
   const { t, lang, dir } = useI18n();
+  const { role } = useAuth();
   const { data: projects, isLoading, refetch } = useListProjects();
   const { mutate: updateProject } = useUpdateProject();
   const { toast } = useToast();
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const isRtl = dir === "rtl";
+  const canMove = role !== "client";
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
@@ -175,29 +178,31 @@ export default function Projects() {
                               </span>
                             </div>
 
-                            {/* Move buttons */}
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs gap-1 flex-1"
-                                disabled={!canPrev}
-                                onClick={() => moveProject(p.id, p.status, "prev")}
-                              >
-                                <PrevIcon className="w-3 h-3" />
-                                {t("moveToPrev")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs gap-1 flex-1"
-                                disabled={!canNext}
-                                onClick={() => moveProject(p.id, p.status, "next")}
-                              >
-                                {t("moveToNext")}
-                                <NextIcon className="w-3 h-3" />
-                              </Button>
-                            </div>
+                            {/* Move buttons — hidden for client (read-only) */}
+                            {canMove && (
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs gap-1 flex-1"
+                                  disabled={!canPrev}
+                                  onClick={() => moveProject(p.id, p.status, "prev")}
+                                >
+                                  <PrevIcon className="w-3 h-3" />
+                                  {t("moveToPrev")}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs gap-1 flex-1"
+                                  disabled={!canNext}
+                                  onClick={() => moveProject(p.id, p.status, "next")}
+                                >
+                                  {t("moveToNext")}
+                                  <NextIcon className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            )}
                           </CardContent>
                         </Card>
                       </motion.div>
