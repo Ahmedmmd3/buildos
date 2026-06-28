@@ -22,6 +22,12 @@ router.get("/orders/:id/items", async (req, res) => {
   res.json(rows);
 });
 
+router.get("/orders/:id/history", async (req, res) => {
+  const id = parseId(req.params.id as string);
+  if (id === null) { res.status(400).json({ error: "Invalid order id" }); return; }
+  res.json([]);
+});
+
 router.post("/orders", requireAuth, requireRole(...ORDER_ROLES), async (req, res) => {
   const body = CreateOrderBody.parse(req.body);
   const reference = `${body.type === "rfq" ? "RFQ" : "PO"}-${Date.now().toString().slice(-6)}`;

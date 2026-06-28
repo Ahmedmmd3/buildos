@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
 import type { Language } from "@/lib/i18n";
-import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText, RefreshCw } from "lucide-react";
+import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText, RefreshCw, Clock } from "lucide-react";
 
 interface OrderItem {
   id: number;
@@ -202,6 +202,71 @@ function StatusChanger({ order, lang, t }: { order: Order; lang: Language; t: (k
         </SelectContent>
       </Select>
       {isPending && <span className="text-xs text-muted-foreground">{t("saving")}</span>}
+    </div>
+  );
+}
+
+interface StatusHistoryEntry {
+  id: number;
+  status: string;
+  changedAt: string;
+  changedBy?: string;
+}
+
+function StatusHistoryPanel({ order, lang, t }: { order: Order; lang: Language; t: (k: string) => string }) {
+  const { data: entries = [], isLoading } = useQuery<StatusHistoryEntry[]>({
+    queryKey: ["order-history", order.id],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/history`, { credentials: "include" });
+      return res.json();
+    },
+    staleTime: 60_000,
+  });
+
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+        <Clock className="w-3.5 h-3.5" />
+        {t("statusHistory")}
+      </p>
+
+      {isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-3 w-3 rounded-full shrink-0" />
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-24 ms-auto" />
+            </div>
+          ))}
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="rounded-lg border border-border bg-muted/20 py-8 flex flex-col items-center gap-2 text-muted-foreground">
+          <Clock className="w-7 h-7 opacity-40" />
+          <span className="text-sm">{t("noStatusHistory")}</span>
+        </div>
+      ) : (
+        <ol className="relative border-s border-border ms-2 space-y-4 ps-5">
+          {entries.map((entry) => (
+            <li key={entry.id} className="relative">
+              <span className="absolute -start-[1.15rem] top-1 flex h-3 w-3 items-center justify-center rounded-full bg-primary ring-4 ring-background" />
+              <div className="flex items-center justify-between gap-4">
+                <Badge variant={statusVariant(entry.status)} className="text-xs">
+                  {statusLabel(entry.status, lang)}
+                </Badge>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {new Date(entry.changedAt).toLocaleDateString(lang === "ar" ? "ar-SA" : "en-SA", {
+                    year: "numeric", month: "short", day: "numeric",
+                  })}
+                </span>
+              </div>
+              {entry.changedBy && (
+                <p className="text-xs text-muted-foreground mt-0.5">{entry.changedBy}</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -473,6 +538,9 @@ function AllOrdersTable() {
                                   </div>
                                 </div>
                               </div>
+
+                              {/* Status history timeline */}
+                              <StatusHistoryPanel order={o as Order} lang={lang} t={t} />
 
                               {/* Line items + totals + print + status changer */}
                               <OrderItemsPanel order={o as Order} lang={lang} t={t} isSupplier={isSupplier} />
