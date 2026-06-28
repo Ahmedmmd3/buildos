@@ -1,9 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { useGate } from "@/lib/gate";
 import { useCreateServiceRequest } from "@workspace/api-client-react";
 import { SERVICES, ServiceContent } from "@/lib/content";
 import { formatCurrency } from "@/lib/format";
@@ -21,6 +20,9 @@ import { Clock, ArrowUpRight, Send, LogIn, ChevronLeft, ChevronRight } from "luc
 import * as Icons from "lucide-react";
 import { FadeUp } from "./motion";
 import { useToast } from "@/hooks/use-toast";
+import { GATE_RETURN_KEY } from "@/lib/gate";
+
+const PENDING_SERVICE_KEY = "gate_pending_service";
 
 function ServiceIcon({ name, className }: { name: string; className?: string }) {
   const map: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -43,9 +45,8 @@ interface InquiryForm {
 
 export function ServicesSection() {
   const { t, lang, dir } = useI18n();
-  const gate = useGate();
   const [, setLocation] = useLocation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const { toast } = useToast();
   const { mutate: createRequest, isPending } = useCreateServiceRequest();
 
@@ -66,6 +67,27 @@ export function ServicesSection() {
     setActive(null);
     setShowSignInPrompt(false);
   };
+
+  useEffect(() => {
+    if (isLoading) return;
+    const pending = localStorage.getItem(PENDING_SERVICE_KEY);
+    if (!pending) return;
+    try {
+      const { serviceKey, form: savedForm } = JSON.parse(pending) as {
+        serviceKey: string;
+        form: InquiryForm;
+      };
+      localStorage.removeItem(PENDING_SERVICE_KEY);
+      const service = SERVICES.find((s) => s.key === serviceKey);
+      if (service) {
+        setActive(service);
+        setForm(isAuthenticated && user?.name ? { ...savedForm, clientName: user.name } : savedForm);
+        setShowSignInPrompt(false);
+      }
+    } catch {
+      localStorage.removeItem(PENDING_SERVICE_KEY);
+    }
+  }, [isLoading, isAuthenticated, user]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,6 +117,17 @@ export function ServicesSection() {
         },
       },
     );
+  };
+
+  const handleGoToLogin = () => {
+    if (active) {
+      localStorage.setItem(
+        PENDING_SERVICE_KEY,
+        JSON.stringify({ serviceKey: active.key, form }),
+      );
+      localStorage.setItem(GATE_RETURN_KEY, "/");
+    }
+    setLocation("/login");
   };
 
   const scroll = (direction: "prev" | "next") => {
@@ -245,7 +278,7 @@ export function ServicesSection() {
                         <p className="font-medium">{t("signInToSubmit")}</p>
                         <p className="text-sm text-muted-foreground">{t("signInToSubmitDesc")}</p>
                         <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                          <Button onClick={() => setLocation("/login")} className="gap-2">
+                          <Button onClick={handleGoToLogin} className="gap-2">
                             <LogIn className="w-4 h-4" />
                             {t("goToLogin")}
                           </Button>

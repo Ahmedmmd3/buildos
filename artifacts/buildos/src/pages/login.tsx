@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, ArrowRight, Globe, Loader2, Building2, HardHat, User, Truck, ShieldCheck } from "lucide-react";
+import { GATE_RETURN_KEY } from "@/lib/gate";
 
 type DemoRole = "client" | "engineer" | "contractor" | "supplier" | "admin";
 
@@ -52,7 +53,10 @@ export default function Login() {
         role: user.role as DemoRole,
       });
       toast({ title: t("welcomeBack"), description: user.name });
-      setLocation("/app");
+
+      const returnTo = localStorage.getItem(GATE_RETURN_KEY);
+      localStorage.removeItem(GATE_RETURN_KEY);
+      setLocation(returnTo ?? "/app");
     } catch {
       toast({ title: t("invalidCredentials"), variant: "destructive" });
     }

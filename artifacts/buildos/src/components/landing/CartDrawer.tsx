@@ -19,7 +19,7 @@ export function CartDrawer() {
 
   const handleCheckout = () => {
     closeCart();
-    gate(() => setLocation("/app/orders"));
+    gate(() => setLocation("/app/orders"), "/app/orders");
   };
 
   return (

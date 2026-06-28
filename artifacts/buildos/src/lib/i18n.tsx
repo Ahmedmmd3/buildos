@@ -349,6 +349,8 @@ const translations = {
     warmLight: "Warm Light",
     uploadYourPhoto: "Upload your photo",
     orUseSample: "or use sample room",
+    designSaved: "Design saved!",
+    designSavedDesc: "Your design has been saved to your account.",
 
     // Role descriptions (login page)
     roleDescClient: "Request services, track projects, and manage purchases.",
@@ -785,6 +787,8 @@ const translations = {
     warmLight: "إضاءة دافئة",
     uploadYourPhoto: "ارفع صورتك",
     orUseSample: "أو استخدم غرفة تجريبية",
+    designSaved: "تم حفظ التصميم!",
+    designSavedDesc: "تم حفظ تصميمك في حسابك.",
 
     // Role descriptions (login page)
     roleDescClient: "اطلب الخدمات وتتبع المشاريع وأدر مشترياتك.",

@@ -157,7 +157,7 @@ export function AssistantSection() {
                             size="sm"
                             variant="outline"
                             className="gap-1.5 border-border hover:border-primary/50"
-                            onClick={() => gate(() => setLocation("/app/projects"))}
+                            onClick={() => gate(() => setLocation("/app/projects"), "/app/projects")}
                           >
                             <Save className="w-3.5 h-3.5" />
                             {t("saveProject")}
@@ -166,7 +166,7 @@ export function AssistantSection() {
                             size="sm"
                             variant="outline"
                             className="gap-1.5 border-border hover:border-primary/50"
-                            onClick={() => gate(() => setLocation("/app/services"))}
+                            onClick={() => gate(() => setLocation("/app/services"), "/app/services")}
                           >
                             <UserCog className="w-3.5 h-3.5" />
                             {t("contactEngineer")}

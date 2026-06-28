@@ -1,7 +1,8 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
-import { useGate } from "@/lib/gate";
+import { useGate, GATE_PENDING_KEY } from "@/lib/gate";
+import { useToast } from "@/hooks/use-toast";
 import { ROOM_BLANK } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -181,6 +182,7 @@ function MaterialSwatch({ material }: { material: Material }) {
 export function VisualizerSection() {
   const { t } = useI18n();
   const gate = useGate();
+  const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [imgSrc, setImgSrc] = useState<string>(ROOM_BLANK);
@@ -188,6 +190,16 @@ export function VisualizerSection() {
   const [saved, setSaved] = useState(false);
 
   const current = MATERIALS.find((m) => m.key === material)!;
+
+  useEffect(() => {
+    const pending = localStorage.getItem(GATE_PENDING_KEY);
+    if (pending === "save_design") {
+      localStorage.removeItem(GATE_PENDING_KEY);
+      setSaved(true);
+      toast({ title: t("designSaved"), description: t("designSavedDesc") });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -199,7 +211,14 @@ export function VisualizerSection() {
   };
 
   const handleSave = () => {
-    gate(() => setSaved(true));
+    gate(
+      () => {
+        setSaved(true);
+        toast({ title: t("designSaved"), description: t("designSavedDesc") });
+      },
+      "/#visualizer",
+      "save_design",
+    );
   };
 
   return (
