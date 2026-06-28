@@ -63,6 +63,19 @@ router.post("/users", requireAuth, requireRole("admin"), async (req, res) => {
   res.status(201).json(row);
 });
 
+router.post("/users/push-token", requireAuth, async (req, res) => {
+  const { pushToken } = req.body as { pushToken?: string };
+  if (!pushToken || typeof pushToken !== "string" || !pushToken.trim()) {
+    res.status(400).json({ error: "pushToken is required" });
+    return;
+  }
+  await db
+    .update(users)
+    .set({ pushToken: pushToken.trim() })
+    .where(eq(users.id, req.user!.id));
+  res.json({ success: true });
+});
+
 router.delete("/users/:id", requireAuth, requireRole("admin"), async (req, res) => {
   const id = parseInt(req.params.id as string, 10);
   if (isNaN(id)) {

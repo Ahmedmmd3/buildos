@@ -11,6 +11,8 @@ import React, {
 } from "react";
 import { Alert } from "react-native";
 
+import { registerForPushNotificationsAsync } from "@/hooks/usePushNotifications";
+
 const TOKEN_KEY = "buildos_token";
 const USER_KEY = "buildos_user";
 
@@ -36,6 +38,29 @@ const AuthContext = createContext<AuthState | null>(null);
 let storedToken: string | null = null;
 
 setAuthTokenGetter(() => storedToken);
+
+async function uploadPushToken(token: string, authToken: string): Promise<void> {
+  try {
+    const base = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+    await fetch(`${base}/api/users/push-token`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ pushToken: token }),
+    });
+  } catch {
+    // Non-critical — ignore failures
+  }
+}
+
+async function registerPushToken(authToken: string): Promise<void> {
+  const pushToken = await registerForPushNotificationsAsync();
+  if (pushToken) {
+    await uploadPushToken(pushToken, authToken);
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -70,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           storedToken = savedToken;
           setToken(savedToken);
           setUser(JSON.parse(savedUser) as AuthUser);
+          void registerPushToken(savedToken);
         }
       } catch {
         // ignore storage errors
@@ -99,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(TOKEN_KEY, newToken),
       AsyncStorage.setItem(USER_KEY, JSON.stringify(userData)),
     ]);
+    void registerPushToken(newToken);
   }, []);
 
   const logout = useCallback(async () => {

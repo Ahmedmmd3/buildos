@@ -4,6 +4,7 @@ import { eq, desc } from "drizzle-orm";
 import { CreateOrderBody, UpdateOrderBody } from "@workspace/api-zod";
 import { parseId } from "../lib/errors";
 import { requireAuth, requireRole } from "../middlewares/auth";
+import { sendPushNotifications, getTokensForRoles } from "../lib/pushNotifications";
 
 const router: IRouter = Router();
 
@@ -38,6 +39,9 @@ router.patch("/orders/:id", requireAuth, requireRole(...ORDER_ROLES), async (req
     return;
   }
   const body = UpdateOrderBody.parse(req.body);
+
+  const [existing] = await db.select().from(orders).where(eq(orders.id, id));
+
   const [row] = await db
     .update(orders)
     .set(body)
@@ -47,6 +51,23 @@ router.patch("/orders/:id", requireAuth, requireRole(...ORDER_ROLES), async (req
     res.status(404).json({ error: "Order not found" });
     return;
   }
+
+  if (body.status === "approved" && existing?.status !== "approved") {
+    void (async () => {
+      const tokens = await getTokensForRoles(["engineer", "contractor"]);
+      if (tokens.length > 0) {
+        await sendPushNotifications(
+          tokens.map((to) => ({
+            to,
+            title: "Order Approved",
+            body: `Order ${row.reference} has been approved.`,
+            data: { screen: "orders", orderId: row.id },
+          }))
+        );
+      }
+    })();
+  }
+
   res.json(row);
 });
 
