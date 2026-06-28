@@ -66,7 +66,7 @@ export function VisualizerSection() {
           <Sparkles className="w-4 h-4" />
           {t("instantPreview")}
         </div>
-        <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("visualizerHeading")}</h2>
+        <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("visualizerHeading")}</h2>
         <p className="text-muted-foreground">{t("visualizerTagline")}</p>
       </FadeUp>
 

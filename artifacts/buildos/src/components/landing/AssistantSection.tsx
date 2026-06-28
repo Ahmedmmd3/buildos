@@ -104,7 +104,7 @@ export function AssistantSection() {
     <section id="assistant" className="bg-card/40 border-y border-border py-20 scroll-mt-20">
       <div className="container mx-auto px-6 max-w-3xl">
         <FadeUp className="text-center mb-10">
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("assistantHeading")}</h2>
+          <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("assistantHeading")}</h2>
           <p className="text-muted-foreground">{t("assistantTagline")}</p>
         </FadeUp>
 

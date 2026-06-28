@@ -64,7 +64,7 @@ export function StorePreviewSection() {
     <section id="store" className="bg-card/40 border-y border-border py-20 scroll-mt-20">
       <div className="container mx-auto px-6">
         <FadeUp className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">{t("storeHeading")}</h2>
+          <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("storeHeading")}</h2>
           <p className="text-muted-foreground">{t("storeTagline")}</p>
         </FadeUp>
 
