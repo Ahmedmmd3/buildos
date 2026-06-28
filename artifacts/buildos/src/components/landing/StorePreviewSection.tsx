@@ -15,6 +15,19 @@ import { Star, Search, Package, ShoppingCart, Check } from "lucide-react";
 import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 import { useToast } from "@/hooks/use-toast";
 
+function AnimatedCartIcon({ added }: { added: boolean }) {
+  return (
+    <motion.span
+      key={added ? "check" : "cart"}
+      initial={{ scale: 0.6, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
+      {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingCart className="w-3.5 h-3.5" />}
+    </motion.span>
+  );
+}
+
 export function StorePreviewSection() {
   const { t, lang } = useI18n();
   const gate = useGate();
@@ -61,11 +74,17 @@ export function StorePreviewSection() {
   };
 
   return (
-    <section id="store" className="bg-card/40 border-y border-border py-20 scroll-mt-20">
-      <div className="container mx-auto px-6">
-        <FadeUp className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("storeHeading")}</h2>
-          <p className="text-muted-foreground">{t("storeTagline")}</p>
+    <section id="store" className="border-y border-border py-16 scroll-mt-16"
+      style={{ background: "hsl(var(--card))" }}
+    >
+      <div className="px-8 xl:px-12">
+        <FadeUp className="flex items-end justify-between mb-8">
+          <div>
+            <p className="text-xs text-primary font-medium uppercase tracking-widest mb-1">
+              {lang === "ar" ? "المتجر" : "Marketplace"}
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground">{t("storeHeading")}</h2>
+          </div>
         </FadeUp>
 
         <FadeUp delay={0.1} className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between mb-6">
@@ -75,11 +94,15 @@ export function StorePreviewSection() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("searchPlaceholder")}
-              className="ps-9 bg-background"
+              className="ps-9 bg-secondary/60 border-border"
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant={category === "" ? "default" : "outline"} size="sm" onClick={() => setCategory("")}>
+            <Button
+              variant={category === "" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setCategory("")}
+            >
               {t("all")}
             </Button>
             {categories?.slice(0, 6).map((c) => (
@@ -98,8 +121,8 @@ export function StorePreviewSection() {
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {filtered.map((m) => (
             <StaggerItem key={m.id} className="flex flex-col">
-              <Card className="flex flex-col overflow-hidden group h-full">
-                <div className="h-32 bg-secondary flex items-center justify-center overflow-hidden">
+              <Card className="flex flex-col overflow-hidden group h-full bg-secondary/40 border-border hover:border-primary/40 transition-colors">
+                <div className="h-32 bg-secondary/60 flex items-center justify-center overflow-hidden">
                   {m.imageUrl ? (
                     <motion.img
                       src={m.imageUrl}
@@ -114,13 +137,17 @@ export function StorePreviewSection() {
                 </div>
                 <CardContent className="flex flex-col gap-2 flex-1 p-4">
                   <div className="flex items-center justify-between">
-                    <Badge variant="secondary">{categoryLabel(m.category, lang)}</Badge>
+                    <Badge variant="secondary" className="bg-secondary text-secondary-foreground">
+                      {categoryLabel(m.category, lang)}
+                    </Badge>
                     <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Star className="w-3.5 h-3.5 fill-current text-[hsl(var(--accent))]" />
+                      <Star className="w-3.5 h-3.5 fill-current text-accent" />
                       {m.rating}
                     </span>
                   </div>
-                  <h3 className="font-semibold leading-snug">{lang === "ar" ? m.nameAr : m.nameEn}</h3>
+                  <h3 className="font-semibold leading-snug text-foreground">
+                    {lang === "ar" ? m.nameAr : m.nameEn}
+                  </h3>
                   <p className="text-xs text-muted-foreground">{m.supplierName}</p>
                   <div className="flex items-end justify-between mt-auto pt-2">
                     <div>
@@ -131,6 +158,7 @@ export function StorePreviewSection() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="border-border hover:border-primary/50"
                         onClick={() => gate(() => setLocation("/app/orders"))}
                       >
                         {t("requestQuote")}
@@ -161,25 +189,14 @@ export function StorePreviewSection() {
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
           >
-            <Button size="lg" variant="outline" onClick={() => setShowAll(true)}>
+            <Button size="lg" variant="outline" onClick={() => setShowAll(true)}
+              className="border-border hover:border-primary/50"
+            >
               {t("browseFullStore")}
             </Button>
           </motion.div>
         )}
       </div>
     </section>
-  );
-}
-
-function AnimatedCartIcon({ added }: { added: boolean }) {
-  return (
-    <motion.span
-      key={added ? "check" : "cart"}
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.2 }}
-    >
-      {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingCart className="w-3.5 h-3.5" />}
-    </motion.span>
   );
 }

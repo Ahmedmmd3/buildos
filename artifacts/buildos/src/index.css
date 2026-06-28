@@ -40,8 +40,46 @@
   --radius: 0.625rem;
 }
 
+/* ── Dark theme as global default ── */
 :root {
-  /* Warm cream — Claude-inspired construction palette */
+  --background: 222 47% 8%;
+  --foreground: 210 40% 96%;
+  --border: 217 33% 17%;
+  --input: 217 33% 17%;
+  --ring: 217 91% 60%;
+
+  --card: 222 47% 11%;
+  --card-foreground: 210 40% 96%;
+  --card-border: 217 33% 17%;
+
+  --popover: 222 47% 11%;
+  --popover-foreground: 210 40% 96%;
+  --popover-border: 217 33% 17%;
+
+  /* Blue primary */
+  --primary: 217 91% 60%;
+  --primary-foreground: 0 0% 100%;
+
+  /* Subtle surface secondary */
+  --secondary: 217 33% 17%;
+  --secondary-foreground: 210 40% 96%;
+
+  --muted: 217 33% 17%;
+  --muted-foreground: 215 20% 55%;
+
+  /* Gold accent */
+  --accent: 38 92% 50%;
+  --accent-foreground: 0 0% 0%;
+
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --app-font-sans: 'Inter', 'Cairo', sans-serif;
+  --app-font-display: 'Playfair Display', serif;
+}
+
+/* ── Light theme override (opt-in via .light class) ── */
+.light {
   --background: 38 28% 97%;
   --foreground: 20 15% 11%;
   --border: 35 18% 87%;
@@ -56,56 +94,19 @@
   --popover-foreground: 20 15% 11%;
   --popover-border: 35 18% 87%;
 
-  /* Deep charcoal primary — editorial authority */
   --primary: 20 12% 13%;
   --primary-foreground: 38 28% 97%;
 
-  /* Warm sand secondary */
   --secondary: 38 22% 92%;
   --secondary-foreground: 20 15% 11%;
 
   --muted: 38 22% 92%;
   --muted-foreground: 20 10% 48%;
 
-  /* Terracotta accent — perfect for construction */
   --accent: 18 68% 46%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-
-  --app-font-sans: 'Inter', 'Cairo', sans-serif;
-  --app-font-display: 'Playfair Display', serif;
-}
-
-.dark {
-  --background: 20 12% 8%;
-  --foreground: 38 20% 95%;
-  --border: 20 10% 18%;
-  --input: 20 10% 18%;
-  --ring: 38 20% 70%;
-
-  --card: 20 10% 11%;
-  --card-foreground: 38 20% 95%;
-  --card-border: 20 10% 18%;
-
-  --popover: 20 10% 11%;
-  --popover-foreground: 38 20% 95%;
-  --popover-border: 20 10% 18%;
-
-  --primary: 38 20% 95%;
-  --primary-foreground: 20 12% 13%;
-
-  --secondary: 20 10% 16%;
-  --secondary-foreground: 38 20% 95%;
-
-  --muted: 20 10% 16%;
-  --muted-foreground: 20 8% 56%;
-
-  --accent: 18 68% 50%;
-  --accent-foreground: 0 0% 100%;
-
-  --destructive: 0 62% 30%;
   --destructive-foreground: 0 0% 100%;
 }
 
@@ -121,7 +122,6 @@
   }
 }
 
-/* Smooth scroll for anchor navigation */
 html {
   scroll-behavior: smooth;
 }

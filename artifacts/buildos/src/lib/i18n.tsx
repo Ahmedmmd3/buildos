@@ -13,7 +13,15 @@ const translations = {
   en: {
     // Brand
     brandName: "BuildOS",
-    
+    brandTagline: "by Inverse Group",
+
+    // Landing nav labels
+    navHome: "Home",
+    navEngineering: "Engineering Services",
+    navStore: "Building Materials Store",
+    navProjects: "Project Management",
+    contactUs: "Contact Us",
+
     // Nav
     dashboard: "Dashboard",
     projects: "Projects",
@@ -440,7 +448,15 @@ const translations = {
   ar: {
     // Brand
     brandName: "بيلد أو إس",
-    
+    brandTagline: "من مجموعة إنفيرس",
+
+    // Landing nav labels
+    navHome: "الرئيسية",
+    navEngineering: "الخدمات الهندسية",
+    navStore: "متجر مواد البناء",
+    navProjects: "إدارة المشاريع",
+    contactUs: "تواصل معنا",
+
     // Nav
     dashboard: "لوحة التحكم",
     projects: "المشاريع",

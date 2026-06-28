@@ -1,103 +1,110 @@
-import React, { useState, useRef } from "react";
+import React, { useRef } from "react";
+import { motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
-import { SHOWCASE_PROJECTS, ShowcaseProject } from "@/lib/content";
-import { Card } from "@/components/ui/card";
+import { SHOWCASE_PROJECTS } from "@/lib/content";
 import { Badge } from "@/components/ui/badge";
-import { MapPin } from "lucide-react";
-import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
+import { MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { FadeUp } from "./motion";
 
-function BeforeAfter({ project }: { project: ShowcaseProject }) {
-  const { t, lang } = useI18n();
-  const [pos, setPos] = useState(50);
-  const ref = useRef<HTMLDivElement>(null);
-  const bi = (v: { en: string; ar: string }) => (lang === "ar" ? v.ar : v.en);
-
-  const move = (clientX: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const pct = ((clientX - rect.left) / rect.width) * 100;
-    setPos(Math.max(0, Math.min(100, pct)));
-  };
-
-  const afterLabel = t("after");
-  const beforeLabel = t("before");
-
-  return (
-    <Card className="overflow-hidden p-0">
-      <div
-        ref={ref}
-        role="slider"
-        tabIndex={0}
-        aria-label={`${bi(project.title)} — ${beforeLabel} / ${afterLabel}`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pos)}
-        className="relative aspect-[4/3] select-none cursor-ew-resize overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onMouseMove={(e) => e.buttons === 1 && move(e.clientX)}
-        onMouseDown={(e) => move(e.clientX)}
-        onTouchMove={(e) => move(e.touches[0].clientX)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") setPos((p) => Math.max(0, p - 5));
-          else if (e.key === "ArrowRight") setPos((p) => Math.min(100, p + 5));
-          else if (e.key === "Home") setPos(0);
-          else if (e.key === "End") setPos(100);
-        }}
-      >
-        <img
-          src={project.afterImage}
-          alt={`${bi(project.title)} — ${afterLabel}`}
-          className="absolute inset-0 w-full h-full object-cover"
-          draggable={false}
-        />
-        <Badge className="absolute top-2 end-2 z-20">{afterLabel}</Badge>
-
-        <div className="absolute inset-0 overflow-hidden" style={{ width: `${pos}%` }}>
-          <img
-            src={project.beforeImage}
-            alt={`${bi(project.title)} — ${beforeLabel}`}
-            className="absolute inset-0 h-full object-cover max-w-none"
-            style={{ width: ref.current?.offsetWidth ?? "100%" }}
-            draggable={false}
-          />
-          <Badge variant="secondary" className="absolute top-2 start-2 z-20">{beforeLabel}</Badge>
-        </div>
-
-        <div className="absolute top-0 bottom-0 z-10 w-0.5 bg-white shadow-lg" style={{ left: `${pos}%` }}>
-          <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center text-primary text-xs font-bold">
-            ⇄
-          </div>
-        </div>
-      </div>
-      <div className="p-4">
-        <h3 className="font-semibold">{bi(project.title)}</h3>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-          <Badge variant="outline">{bi(project.type)}</Badge>
-          <span className="flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5" />
-            {bi(project.location)}
-          </span>
-        </div>
-      </div>
-    </Card>
-  );
-}
+const COMPLETED_LABEL = { ar: "مكتمل", en: "Completed" };
 
 export function ProjectsShowcaseSection() {
-  const { t } = useI18n();
+  const { t, lang, dir } = useI18n();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const bi = (v: { en: string; ar: string }) => (lang === "ar" ? v.ar : v.en);
+
+  const scroll = (direction: "prev" | "next") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const amount = 320;
+    const delta = direction === "next"
+      ? (dir === "rtl" ? -amount : amount)
+      : (dir === "rtl" ? amount : -amount);
+    el.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
   return (
-    <section id="projects" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
-        <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("projectsHeading")}</h2>
-        <p className="text-muted-foreground">{t("projectsTagline")}</p>
-      </FadeUp>
-      <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {SHOWCASE_PROJECTS.map((p) => (
-          <StaggerItem key={p.key}>
-            <BeforeAfter project={p} />
-          </StaggerItem>
+    <section id="projects" className="py-16 scroll-mt-16">
+      <div className="px-8 xl:px-12">
+        <FadeUp className="flex items-end justify-between mb-8">
+          <div>
+            <p className="text-xs text-primary font-medium uppercase tracking-widest mb-1">
+              {lang === "ar" ? "مشاريعنا" : "Our Work"}
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground">{t("projectsHeading")}</h2>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => scroll("prev")}
+              className="w-9 h-9 rounded-full border border-border bg-secondary/60 flex items-center justify-center hover:border-primary/50 hover:bg-secondary transition-colors"
+              aria-label="Previous"
+            >
+              {dir === "rtl" ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => scroll("next")}
+              className="w-9 h-9 rounded-full border border-border bg-secondary/60 flex items-center justify-center hover:border-primary/50 hover:bg-secondary transition-colors"
+              aria-label="Next"
+            >
+              {dir === "rtl" ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+          </div>
+        </FadeUp>
+      </div>
+
+      {/* Horizontal scroll carousel */}
+      <div
+        ref={scrollRef}
+        className="flex gap-4 overflow-x-auto pb-4 px-8 xl:px-12"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
+        {SHOWCASE_PROJECTS.map((p, i) => (
+          <motion.div
+            key={p.key}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ delay: i * 0.08, duration: 0.5 }}
+            className="shrink-0 w-[260px] group"
+          >
+            <div className="relative rounded-xl overflow-hidden aspect-[3/4] bg-secondary">
+              {/* Project image */}
+              <img
+                src={p.afterImage}
+                alt={bi(p.title)}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+
+              {/* Overlay gradient */}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[hsl(222_47%_6%/0.85)]" />
+
+              {/* Completed badge */}
+              <div className="absolute top-3 start-3">
+                <Badge className="bg-primary/90 text-primary-foreground text-[11px] font-semibold border-0 shadow-md">
+                  {lang === "ar" ? COMPLETED_LABEL.ar : COMPLETED_LABEL.en}
+                </Badge>
+              </div>
+
+              {/* Bottom info */}
+              <div className="absolute bottom-0 inset-x-0 p-4">
+                <h3 className="font-semibold text-white text-sm leading-snug mb-1.5">
+                  {bi(p.title)}
+                </h3>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-white/80 font-medium">
+                    {bi(p.type)}
+                  </span>
+                  <span className="flex items-center gap-1 text-[11px] text-white/60">
+                    <MapPin className="w-3 h-3" />
+                    {bi(p.location)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         ))}
-      </StaggerGrid>
+      </div>
     </section>
   );
 }

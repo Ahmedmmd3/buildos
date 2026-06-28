@@ -10,15 +10,6 @@ import { FadeUp, SlideLeft, SlideRight } from "./motion";
 
 type MaterialKey = "none" | "marble" | "terracotta" | "wood" | "paint" | "warmLight";
 
-interface Material {
-  key: MaterialKey;
-  labelKey: keyof ReturnType<typeof import("@/lib/i18n").useI18n>["t"] extends (k: infer K) => string ? K : never;
-  color: string;
-  blendMode: string;
-  opacity: number;
-  badge?: string;
-}
-
 const MATERIALS: {
   key: MaterialKey;
   labelKey: string;
@@ -27,12 +18,12 @@ const MATERIALS: {
   opacity: number;
   emoji: string;
 }[] = [
-  { key: "none", labelKey: "none", color: "transparent", blendMode: "normal", opacity: 0, emoji: "✕" },
-  { key: "marble", labelKey: "marble", color: "#e8e4df", blendMode: "multiply", opacity: 0.55, emoji: "⬜" },
-  { key: "terracotta", labelKey: "terracotta", color: "#c1694f", blendMode: "multiply", opacity: 0.42, emoji: "🟫" },
-  { key: "wood", labelKey: "wood", color: "#a0724a", blendMode: "multiply", opacity: 0.38, emoji: "🪵" },
-  { key: "paint", labelKey: "paint", color: "#2d4a7a", blendMode: "multiply", opacity: 0.40, emoji: "🔵" },
-  { key: "warmLight", labelKey: "warmLight", color: "#f5c842", blendMode: "screen", opacity: 0.28, emoji: "💡" },
+  { key: "none",       labelKey: "none",      color: "transparent",   blendMode: "normal",   opacity: 0,    emoji: "✕"  },
+  { key: "marble",     labelKey: "marble",     color: "#e8e4df",       blendMode: "multiply", opacity: 0.55, emoji: "⬜" },
+  { key: "terracotta", labelKey: "terracotta", color: "#c1694f",       blendMode: "multiply", opacity: 0.42, emoji: "🟫" },
+  { key: "wood",       labelKey: "wood",       color: "#a0724a",       blendMode: "multiply", opacity: 0.38, emoji: "🪵" },
+  { key: "paint",      labelKey: "paint",      color: "#2d4a7a",       blendMode: "multiply", opacity: 0.40, emoji: "🔵" },
+  { key: "warmLight",  labelKey: "warmLight",  color: "#f5c842",       blendMode: "screen",   opacity: 0.28, emoji: "💡" },
 ];
 
 export function VisualizerSection() {
@@ -60,27 +51,25 @@ export function VisualizerSection() {
   };
 
   return (
-    <section id="visualizer" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm text-primary mb-4">
+    <section id="visualizer" className="py-16 scroll-mt-16 px-8 xl:px-12">
+      <FadeUp className="mb-10">
+        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm text-primary mb-3">
           <Sparkles className="w-4 h-4" />
           {t("instantPreview")}
         </div>
-        <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("visualizerHeading")}</h2>
-        <p className="text-muted-foreground">{t("visualizerTagline")}</p>
+        <h2 className="text-3xl md:text-4xl font-bold text-foreground">{t("visualizerHeading")}</h2>
+        <p className="text-muted-foreground mt-2">{t("visualizerTagline")}</p>
       </FadeUp>
 
-      <div className="grid lg:grid-cols-5 gap-6 items-start max-w-5xl mx-auto">
+      <div className="grid lg:grid-cols-5 gap-6 items-start max-w-5xl">
         {/* Preview canvas */}
         <SlideLeft className="lg:col-span-3">
-          <div className="relative rounded-2xl overflow-hidden border border-border shadow-lg aspect-[4/3] bg-secondary">
+          <div className="relative rounded-2xl overflow-hidden border border-border shadow-xl aspect-[4/3] bg-secondary">
             <img
               src={imgSrc}
               alt="Room preview"
               className="absolute inset-0 w-full h-full object-cover"
             />
-
-            {/* Material overlay */}
             <AnimatePresence>
               {material !== "none" && (
                 <motion.div
@@ -97,45 +86,29 @@ export function VisualizerSection() {
                 />
               )}
             </AnimatePresence>
-
-            {/* Active material badge */}
             {material !== "none" && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute top-3 start-3"
-              >
-                <Badge className="gap-1.5 shadow-md">
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="absolute top-3 start-3">
+                <Badge className="gap-1.5 shadow-md bg-primary text-primary-foreground border-0">
                   <Sparkles className="w-3 h-3" />
                   {t(current.labelKey as any)}
                 </Badge>
               </motion.div>
             )}
-
-            {/* Upload overlay button */}
             <button
               onClick={() => inputRef.current?.click()}
-              className="absolute bottom-3 end-3 rounded-lg bg-background/80 backdrop-blur-sm border border-border px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 hover:bg-background transition-colors"
+              className="absolute bottom-3 end-3 rounded-lg bg-card/90 backdrop-blur-sm border border-border px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 hover:bg-card transition-colors text-foreground"
             >
               <Upload className="w-3.5 h-3.5" />
               {t("uploadYourPhoto")}
             </button>
-
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleUpload}
-            />
+            <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
           </div>
         </SlideLeft>
 
-        {/* Controls panel */}
-        <SlideRight className="lg:col-span-2 space-y-5">
-          {/* Material selector */}
-          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-            <p className="text-sm font-semibold">{t("finishLevel")}</p>
+        {/* Controls */}
+        <SlideRight className="lg:col-span-2 space-y-4">
+          <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
+            <p className="text-sm font-semibold text-foreground">{t("finishLevel")}</p>
             <div className="grid grid-cols-3 gap-2">
               {MATERIALS.map((m) => (
                 <motion.button
@@ -145,8 +118,8 @@ export function VisualizerSection() {
                   onClick={() => { setMaterial(m.key); setSaved(false); }}
                   className={`rounded-lg border p-2.5 text-xs font-medium flex flex-col items-center gap-1 transition-colors ${
                     material === m.key
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border hover:border-primary/40"
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border hover:border-primary/40 text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <span className="text-lg leading-none">{m.emoji}</span>
@@ -165,14 +138,9 @@ export function VisualizerSection() {
             </div>
           </div>
 
-          {/* Upload/sample */}
-          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-            <p className="text-sm font-semibold">{t("uploadPhoto")}</p>
-            <Button
-              variant="outline"
-              className="w-full gap-2"
-              onClick={() => inputRef.current?.click()}
-            >
+          <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
+            <p className="text-sm font-semibold text-foreground">{t("uploadPhoto")}</p>
+            <Button variant="outline" className="w-full gap-2 border-border hover:border-primary/50" onClick={() => inputRef.current?.click()}>
               <Upload className="w-4 h-4" />
               {t("uploadYourPhoto")}
             </Button>
@@ -184,25 +152,14 @@ export function VisualizerSection() {
             </button>
           </div>
 
-          {/* Save CTA */}
           <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
             <p className="text-xs text-muted-foreground">{t("visualizerSaveHint")}</p>
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-              <Button
-                className="w-full gap-2"
-                onClick={handleSave}
-                variant={saved ? "secondary" : "default"}
-              >
+              <Button className="w-full gap-2" onClick={handleSave} variant={saved ? "secondary" : "default"}>
                 {saved ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    {t("added")}
-                  </>
+                  <><Check className="w-4 h-4" />{t("added")}</>
                 ) : (
-                  <>
-                    <Save className="w-4 h-4" />
-                    {t("saveDesign")}
-                  </>
+                  <><Save className="w-4 h-4" />{t("saveDesign")}</>
                 )}
               </Button>
             </motion.div>

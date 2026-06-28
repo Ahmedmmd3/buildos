@@ -25,28 +25,32 @@ export function CalculatorSection() {
   const nf = new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-US");
 
   return (
-    <section id="calculator" className="container mx-auto px-6 py-20 scroll-mt-20">
-      <FadeUp className="text-center max-w-2xl mx-auto mb-12">
-        <h2 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">{t("calcHeading")}</h2>
-        <p className="text-muted-foreground">{t("calcTagline")}</p>
+    <section id="calculator" className="py-16 scroll-mt-16 px-8 xl:px-12">
+      <FadeUp className="mb-10">
+        <p className="text-xs text-primary font-medium uppercase tracking-widest mb-1">
+          {lang === "ar" ? "الحاسبة" : "Calculator"}
+        </p>
+        <h2 className="text-3xl md:text-4xl font-bold text-foreground">{t("calcHeading")}</h2>
+        <p className="text-muted-foreground mt-2">{t("calcTagline")}</p>
       </FadeUp>
 
       <div className="grid lg:grid-cols-2 gap-6 items-stretch">
         <SlideLeft>
-          <Card className="h-full">
+          <Card className="h-full bg-secondary/30 border-border">
             <CardContent className="p-6 space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="calc-area">{t("buildArea")}</Label>
+                <Label htmlFor="calc-area" className="text-foreground">{t("buildArea")}</Label>
                 <Input
                   id="calc-area"
                   type="number"
                   min={20}
                   value={area}
                   onChange={(e) => setArea(Math.max(0, Number(e.target.value)))}
+                  className="bg-secondary/60 border-border focus:border-primary/50"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="calc-floors">{t("floors")}</Label>
+                <Label htmlFor="calc-floors" className="text-foreground">{t("floors")}</Label>
                 <Input
                   id="calc-floors"
                   type="number"
@@ -54,10 +58,11 @@ export function CalculatorSection() {
                   max={20}
                   value={floors}
                   onChange={(e) => setFloors(Math.max(1, Number(e.target.value)))}
+                  className="bg-secondary/60 border-border focus:border-primary/50"
                 />
               </div>
               <div className="space-y-2">
-                <Label>{t("finishLevel")}</Label>
+                <Label className="text-foreground">{t("finishLevel")}</Label>
                 <div className="grid grid-cols-2 gap-2">
                   {FINISH_TIERS.map((f) => (
                     <button
@@ -66,7 +71,7 @@ export function CalculatorSection() {
                       className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
                         tier === f.key
                           ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border hover:border-primary/50"
+                          : "border-border hover:border-primary/50 text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {lang === "ar" ? f.label.ar : f.label.en}
@@ -75,7 +80,7 @@ export function CalculatorSection() {
                 </div>
               </div>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                <Button size="lg" className="w-full gap-2" onClick={run}>
+                <Button size="lg" className="w-full gap-2 shadow-lg shadow-primary/20" onClick={run}>
                   <Calculator className="w-5 h-5" />
                   {t("calculate")}
                 </Button>
@@ -85,7 +90,7 @@ export function CalculatorSection() {
         </SlideLeft>
 
         <SlideRight>
-          <Card className="bg-card/60 h-full">
+          <Card className="bg-secondary/20 border-border h-full">
             <CardContent className="p-6 h-full flex flex-col">
               <AnimatePresence mode="wait">
                 {result ? (
@@ -98,7 +103,7 @@ export function CalculatorSection() {
                     className="space-y-5 flex-1"
                   >
                     <motion.div
-                      className="rounded-xl bg-primary/10 p-5 text-center"
+                      className="rounded-xl bg-primary/10 border border-primary/20 p-5 text-center"
                       initial={{ scale: 0.95 }}
                       animate={{ scale: 1 }}
                       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -114,7 +119,7 @@ export function CalculatorSection() {
                     </motion.div>
 
                     <div>
-                      <div className="text-sm font-semibold mb-2">{t("materialsNeeded")}</div>
+                      <div className="text-sm font-semibold mb-2 text-foreground">{t("materialsNeeded")}</div>
                       <div className="grid grid-cols-3 gap-3">
                         {[
                           { icon: Layers, label: t("cementTons"), value: result.cement },
@@ -123,25 +128,25 @@ export function CalculatorSection() {
                         ].map((m, i) => (
                           <motion.div
                             key={i}
-                            className="rounded-lg border border-border p-3 text-center"
+                            className="rounded-lg border border-border bg-secondary/40 p-3 text-center"
                             initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.1 + i * 0.08, duration: 0.4 }}
                           >
                             <m.icon className="w-4 h-4 mx-auto text-muted-foreground mb-1" />
-                            <div className="text-lg font-bold">{nf.format(m.value)}</div>
+                            <div className="text-lg font-bold text-foreground">{nf.format(m.value)}</div>
                             <div className="text-[11px] text-muted-foreground leading-tight">{m.label}</div>
                           </motion.div>
                         ))}
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-border p-4 flex items-center justify-between">
+                    <div className="rounded-lg border border-border bg-secondary/30 p-4 flex items-center justify-between">
                       <span className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Clock className="w-4 h-4" />
                         {t("estimatedDuration")}
                       </span>
-                      <span className="font-bold">
+                      <span className="font-bold text-foreground">
                         {nf.format(result.months)} {t("monthsUnit")}
                       </span>
                     </div>
