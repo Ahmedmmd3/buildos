@@ -285,6 +285,10 @@ const translations = {
     comparePrice: "Price",
     compareItems: "Items",
     compareStatus: "Status",
+    orderedOn: "Ordered On",
+    orderDetails: "Order Details",
+    purchaseOrder: "Purchase Order",
+    rfqRequest: "Request for Quote",
     selectQuote: "Select this quote",
     poOrders: "Purchase Orders",
 
@@ -667,6 +671,10 @@ const translations = {
     comparePrice: "السعر",
     compareItems: "البنود",
     compareStatus: "الحالة",
+    orderedOn: "تاريخ الطلب",
+    orderDetails: "تفاصيل الطلب",
+    purchaseOrder: "أمر شراء",
+    rfqRequest: "طلب عرض سعر",
     selectQuote: "اختر هذا العرض",
     poOrders: "أوامر الشراء",
 

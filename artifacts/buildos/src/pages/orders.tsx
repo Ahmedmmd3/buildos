@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useListOrders } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
-import { Star, Award, TrendingDown, Package } from "lucide-react";
+import { Award, TrendingDown, Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash } from "lucide-react";
 
 function RfqCompareGrid() {
   const { t, lang } = useI18n();
@@ -102,6 +102,14 @@ function RfqCompareGrid() {
 function AllOrdersTable() {
   const { t, lang } = useI18n();
   const { data: orders = [], isLoading } = useListOrders();
+  const [expanded, setExpanded] = useState<number | null>(null);
+
+  const toggle = (id: number) => setExpanded((prev) => (prev === id ? null : id));
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "ar" ? "ar-SA" : "en-SA", {
+      year: "numeric", month: "short", day: "numeric",
+    });
 
   return (
     <Card>
@@ -109,6 +117,7 @@ function AllOrdersTable() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-8" />
               <TableHead>{t("reference")}</TableHead>
               <TableHead>{t("type")}</TableHead>
               <TableHead>{t("compareSupplier")}</TableHead>
@@ -119,31 +128,129 @@ function AllOrdersTable() {
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8">{t("loading")}</TableCell></TableRow>
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8">{t("loading")}</TableCell>
+              </TableRow>
             ) : orders.length ? (
-              orders.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell className="font-medium font-mono">{o.reference}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{o.type === "rfq" ? "RFQ" : "PO"}</Badge>
-                  </TableCell>
-                  <TableCell>{o.supplierName}</TableCell>
-                  <TableCell className="flex items-center gap-1">
-                    <Package className="w-3.5 h-3.5 text-muted-foreground" />
-                    {o.itemsCount ?? 0}
-                  </TableCell>
-                  <TableCell>
-                    {o.total > 0 ? formatCurrency(o.total, lang) : (
-                      <span className="text-muted-foreground text-sm">{t("quoteOnRequest")}</span>
+              orders.map((o) => {
+                const isOpen = expanded === o.id;
+                return (
+                  <React.Fragment key={o.id}>
+                    {/* Main row */}
+                    <TableRow
+                      className="cursor-pointer hover:bg-muted/40 transition-colors"
+                      onClick={() => toggle(o.id)}
+                    >
+                      <TableCell className="pr-0">
+                        {isOpen
+                          ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                          : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                      </TableCell>
+                      <TableCell className="font-medium font-mono">{o.reference}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{o.type === "rfq" ? "RFQ" : "PO"}</Badge>
+                      </TableCell>
+                      <TableCell>{o.supplierName}</TableCell>
+                      <TableCell>
+                        <span className="flex items-center gap-1">
+                          <Package className="w-3.5 h-3.5 text-muted-foreground" />
+                          {o.itemsCount ?? 0}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {o.total > 0 ? formatCurrency(o.total, lang) : (
+                          <span className="text-muted-foreground text-sm">{t("quoteOnRequest")}</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={statusVariant(o.status)}>{statusLabel(o.status, lang)}</Badge>
+                      </TableCell>
+                    </TableRow>
+
+                    {/* Expanded detail row */}
+                    {isOpen && (
+                      <TableRow className="bg-muted/30 hover:bg-muted/30">
+                        <TableCell colSpan={7} className="py-0">
+                          <AnimatePresence>
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="py-4 px-2">
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                                  {t("orderDetails")}
+                                </p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                  {/* Reference */}
+                                  <div className="flex items-start gap-2">
+                                    <Hash className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-xs text-muted-foreground">{t("reference")}</p>
+                                      <p className="font-semibold font-mono text-sm">{o.reference}</p>
+                                    </div>
+                                  </div>
+                                  {/* Type */}
+                                  <div className="flex items-start gap-2">
+                                    <Package className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-xs text-muted-foreground">{t("type")}</p>
+                                      <p className="font-semibold text-sm">
+                                        {o.type === "rfq" ? t("rfqRequest") : t("purchaseOrder")}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {/* Supplier */}
+                                  <div className="flex items-start gap-2">
+                                    <Building2 className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-xs text-muted-foreground">{t("compareSupplier")}</p>
+                                      <p className="font-semibold text-sm">{o.supplierName}</p>
+                                    </div>
+                                  </div>
+                                  {/* Date */}
+                                  <div className="flex items-start gap-2">
+                                    <CalendarDays className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-xs text-muted-foreground">{t("orderedOn")}</p>
+                                      <p className="font-semibold text-sm">{formatDate(o.createdAt)}</p>
+                                    </div>
+                                  </div>
+                                  {/* Items */}
+                                  <div className="rounded-lg bg-background border border-border p-3 text-center">
+                                    <p className="text-xs text-muted-foreground mb-1">{t("compareItems")}</p>
+                                    <p className="text-2xl font-bold">{o.itemsCount ?? 0}</p>
+                                  </div>
+                                  {/* Total */}
+                                  <div className="rounded-lg bg-background border border-border p-3 text-center sm:col-span-2">
+                                    <p className="text-xs text-muted-foreground mb-1">{t("comparePrice")}</p>
+                                    <p className="text-2xl font-bold text-primary">
+                                      {o.total > 0 ? formatCurrency(o.total, lang) : t("quoteOnRequest")}
+                                    </p>
+                                  </div>
+                                  {/* Status */}
+                                  <div className="rounded-lg bg-background border border-border p-3 text-center">
+                                    <p className="text-xs text-muted-foreground mb-1">{t("compareStatus")}</p>
+                                    <Badge variant={statusVariant(o.status)} className="text-sm px-3 py-1">
+                                      {statusLabel(o.status, lang)}
+                                    </Badge>
+                                  </div>
+                                </div>
+                              </div>
+                            </motion.div>
+                          </AnimatePresence>
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant(o.status)}>{statusLabel(o.status, lang)}</Badge>
-                  </TableCell>
-                </TableRow>
-              ))
+                  </React.Fragment>
+                );
+              })
             ) : (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">{t("noData")}</TableCell></TableRow>
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">{t("noData")}</TableCell>
+              </TableRow>
             )}
           </TableBody>
         </Table>
