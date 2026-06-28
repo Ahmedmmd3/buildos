@@ -20,6 +20,7 @@ import Orders from "@/pages/orders";
 import Suppliers from "@/pages/suppliers";
 import Contracts from "@/pages/contracts";
 import Invoices from "@/pages/invoices";
+import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
+      <Route path="/privacy" component={Privacy} />
       
       <Route path="/app">
         <ProtectedRoute component={Dashboard} route="/app" />

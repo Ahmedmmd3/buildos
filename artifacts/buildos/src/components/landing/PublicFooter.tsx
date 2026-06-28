@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { motion } from "framer-motion";
 
@@ -37,11 +38,6 @@ export function PublicFooter() {
             <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">
               {t("footerTagline")}
             </p>
-            <div className="flex gap-2 pt-1">
-              {["🏗️", "🔧", "📐", "🤖"].map((e) => (
-                <span key={e} className="text-xl">{e}</span>
-              ))}
-            </div>
           </div>
 
           {/* Platform links */}
@@ -75,9 +71,6 @@ export function PublicFooter() {
                   </button>
                 </li>
               ))}
-              <li>
-                <span className="text-sm text-muted-foreground">{t("footerContact")}: hello@buildos.sa</span>
-              </li>
             </ul>
           </div>
         </div>
@@ -88,9 +81,11 @@ export function PublicFooter() {
             © {new Date().getFullYear()} {t("brandName")} · {t("footerRights")}
           </p>
           <div className="flex gap-4">
-            <span className="text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors">
-              {t("footerPrivacy")}
-            </span>
+            <Link href="/privacy">
+              <span className="text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors">
+                {t("footerPrivacy")}
+              </span>
+            </Link>
           </div>
         </div>
       </div>
