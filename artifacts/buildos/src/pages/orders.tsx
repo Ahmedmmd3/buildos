@@ -1,19 +1,18 @@
-import React, { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
 import { useListOrders } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
-import { Award, TrendingDown, Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText } from "lucide-react";
+import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText } from "lucide-react";
 
 interface OrderItem {
   id: number;
@@ -255,91 +254,6 @@ function OrderItemsPanel({ order, lang, t }: { order: Order; lang: string; t: (k
   );
 }
 
-function RfqCompareGrid() {
-  const { t, lang } = useI18n();
-  const { data: orders = [], isLoading } = useListOrders();
-  const rfqs = useMemo(() => orders.filter((o) => o.type === "rfq"), [orders]);
-
-  const [selected, setSelected] = useState<number | null>(null);
-
-  if (isLoading) return <div className="text-center text-muted-foreground py-16">{t("loading")}</div>;
-  if (!rfqs.length) return <div className="text-center text-muted-foreground py-16">{t("noData")}</div>;
-
-  const minTotal = Math.min(...rfqs.filter((o) => o.total > 0).map((o) => o.total));
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-      {rfqs.map((o, idx) => {
-        const isCheapest = o.total > 0 && o.total === minTotal && rfqs.filter((r) => r.total > 0).length > 1;
-        const isSelected = selected === o.id;
-
-        return (
-          <motion.div
-            key={o.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.06 }}
-          >
-            <Card
-              className={`flex flex-col h-full transition-all cursor-pointer ${
-                isSelected ? "border-primary ring-2 ring-primary/30" : "hover:border-primary/40"
-              }`}
-              onClick={() => setSelected(isSelected ? null : o.id)}
-            >
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="text-base">{o.reference}</CardTitle>
-                    <p className="text-sm text-muted-foreground mt-0.5">{o.supplierName}</p>
-                  </div>
-                  <div className="flex flex-col gap-1 items-end">
-                    <Badge variant={statusVariant(o.status)}>{statusLabel(o.status, lang)}</Badge>
-                    {isCheapest && (
-                      <Badge className="gap-1 text-[10px]">
-                        <TrendingDown className="w-3 h-3" />
-                        {lang === "ar" ? "الأقل سعراً" : "Best Price"}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="flex flex-col gap-4 flex-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-secondary p-3 text-center">
-                    <div className="text-xs text-muted-foreground mb-1">{t("comparePrice")}</div>
-                    <div className="text-lg font-bold text-primary">
-                      {o.total > 0 ? formatCurrency(o.total, lang) : t("quoteOnRequest")}
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-secondary p-3 text-center">
-                    <div className="text-xs text-muted-foreground mb-1">{t("compareItems")}</div>
-                    <div className="text-lg font-bold">{o.itemsCount ?? 0}</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">{t("reference")}</span>
-                  <span className="font-medium font-mono">{o.reference}</span>
-                </div>
-
-                <Button
-                  size="sm"
-                  variant={isSelected ? "default" : "outline"}
-                  className="w-full mt-auto gap-2"
-                  onClick={(e) => { e.stopPropagation(); setSelected(isSelected ? null : o.id); }}
-                >
-                  <Award className="w-4 h-4" />
-                  {isSelected ? (lang === "ar" ? "محدد ✓" : "Selected ✓") : t("selectQuote")}
-                </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
-        );
-      })}
-    </div>
-  );
-}
 
 function AllOrdersTable() {
   const { t, lang } = useI18n();
@@ -483,19 +397,7 @@ export default function Orders() {
         <h1 className="text-3xl font-bold">{t("orders")}</h1>
         <p className="text-muted-foreground mt-1">{t("ordersSubtitle")}</p>
       </div>
-
-      <Tabs defaultValue="compare">
-        <TabsList>
-          <TabsTrigger value="compare">{t("compareQuotes")}</TabsTrigger>
-          <TabsTrigger value="all">{t("allOrders")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="compare" className="mt-4">
-          <RfqCompareGrid />
-        </TabsContent>
-        <TabsContent value="all" className="mt-4">
-          <AllOrdersTable />
-        </TabsContent>
-      </Tabs>
+      <AllOrdersTable />
     </div>
   );
 }
