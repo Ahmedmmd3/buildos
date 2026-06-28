@@ -9,8 +9,49 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant, riskLabel } from "@/lib/labels";
-import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List } from "lucide-react";
+import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+function ProgressEditor({ id, progress, onSaved }: { id: number; progress: number; onSaved: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const { mutate: updateProject, isPending } = useUpdateProject();
+  const [draft, setDraft] = React.useState(progress);
+  const dirty = draft !== progress;
+
+  return (
+    <div className="flex items-center gap-2 pt-2 border-t border-border" onClick={(e) => e.stopPropagation()}>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={draft}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        className="flex-1 accent-primary cursor-pointer"
+        style={{ height: "4px" }}
+      />
+      <span className="text-xs font-semibold w-9 shrink-0 text-end tabular-nums">{draft}%</span>
+      {dirty && (
+        <Button
+          size="sm"
+          className="h-6 text-xs px-2 gap-1 shrink-0"
+          disabled={isPending}
+          onClick={() =>
+            updateProject(
+              { id, data: { progress: draft } },
+              {
+                onSuccess: () => { toast({ title: t("progressUpdated") }); onSaved(); },
+                onError: () => toast({ title: t("errorGeneric"), variant: "destructive" }),
+              }
+            )
+          }
+        >
+          <Save className="w-3 h-3" />
+        </Button>
+      )}
+    </div>
+  );
+}
 
 const KANBAN_COLUMNS = [
   { key: "planning",    labelKey: "kanbanPlanning" },
@@ -37,6 +78,7 @@ export default function Projects() {
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const isRtl = dir === "rtl";
   const canMove = role !== "client";
+  const canEdit = role === "engineer" || role === "admin";
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
@@ -177,6 +219,11 @@ export default function Projects() {
                                 {p.location}
                               </span>
                             </div>
+
+                            {/* Progress editor — engineer/admin only */}
+                            {canEdit && (
+                              <ProgressEditor id={p.id} progress={p.progress} onSaved={refetch} />
+                            )}
 
                             {/* Move buttons — hidden for client (read-only) */}
                             {canMove && (

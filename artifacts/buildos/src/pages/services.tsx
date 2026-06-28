@@ -22,7 +22,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
-import { Check, Circle, ChevronDown, ChevronUp, Save, User, Settings } from "lucide-react";
+import { Check, Circle, ChevronDown, ChevronUp, Save, User, Settings, Plus, Pencil } from "lucide-react";
 import * as Icons from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -319,6 +319,127 @@ function ServiceIcon({ name }: { name: string }) {
   return <Cmp className="w-6 h-6 text-primary" />;
 }
 
+/* ─── Service Types management (engineer / admin) ─── */
+const EMPTY_ST = { nameEn: "", nameAr: "", descriptionEn: "", descriptionAr: "", icon: "wrench" };
+
+function ServiceTypeRow({ st, onSaved }: { st: { id: number; nameEn: string; nameAr: string; descriptionEn?: string | null; descriptionAr?: string | null; icon: string }; onSaved: () => void }) {
+  const { t, lang } = useI18n();
+  const { toast } = useToast();
+  const [editing, setEditing] = React.useState(false);
+  const [form, setForm] = React.useState({ nameEn: st.nameEn, nameAr: st.nameAr, descriptionEn: st.descriptionEn ?? "", descriptionAr: st.descriptionAr ?? "", icon: st.icon });
+  const [saving, setSaving] = React.useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await fetch(`/api/service-types/${st.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(form) });
+      toast({ title: t("serviceTypeSaved") });
+      setEditing(false);
+      onSaved();
+    } catch { toast({ title: t("errorGeneric"), variant: "destructive" }); }
+    finally { setSaving(false); }
+  };
+
+  const name = lang === "ar" ? st.nameAr : st.nameEn;
+  const IconKey = st.icon.replace(/-(\w)/g, (_: string, l: string) => l.toUpperCase());
+  const Icon = (Icons as Record<string, any>)[IconKey[0].toUpperCase() + IconKey.slice(1)] ?? Icons.Wrench;
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        {editing ? (
+          <div className="space-y-3">
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1"><Label className="text-xs">{t("typeNameEn")}</Label><Input value={form.nameEn} onChange={(e) => setForm(f => ({ ...f, nameEn: e.target.value }))} className="h-8" /></div>
+              <div className="space-y-1"><Label className="text-xs">{t("typeNameAr")}</Label><Input value={form.nameAr} onChange={(e) => setForm(f => ({ ...f, nameAr: e.target.value }))} className="h-8" dir="rtl" /></div>
+              <div className="space-y-1"><Label className="text-xs">{t("typeDescEn")}</Label><Input value={form.descriptionEn} onChange={(e) => setForm(f => ({ ...f, descriptionEn: e.target.value }))} className="h-8" /></div>
+              <div className="space-y-1"><Label className="text-xs">{t("typeDescAr")}</Label><Input value={form.descriptionAr} onChange={(e) => setForm(f => ({ ...f, descriptionAr: e.target.value }))} className="h-8" dir="rtl" /></div>
+              <div className="space-y-1"><Label className="text-xs">{t("typeIcon")}</Label><Input value={form.icon} onChange={(e) => setForm(f => ({ ...f, icon: e.target.value }))} className="h-8" dir="ltr" placeholder="ruler, building-2, plug, hard-hat…" /></div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setEditing(false)}>{t("cancel")}</Button>
+              <Button size="sm" onClick={save} disabled={saving} className="gap-1.5"><Save className="w-3.5 h-3.5" />{t("saveChanges")}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Icon className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-semibold">{name}</p>
+                <p className="text-xs text-muted-foreground">{lang === "ar" ? st.descriptionAr : st.descriptionEn}</p>
+              </div>
+            </div>
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setEditing(true)}>
+              <Pencil className="w-4 h-4" />
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AddServiceTypeForm({ onAdded }: { onAdded: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [form, setForm] = React.useState(EMPTY_ST);
+  const [saving, setSaving] = React.useState(false);
+
+  const save = async () => {
+    if (!form.nameEn || !form.nameAr || !form.icon) return;
+    setSaving(true);
+    try {
+      await fetch("/api/service-types", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(form) });
+      toast({ title: t("serviceTypeSaved") });
+      setForm(EMPTY_ST);
+      setOpen(false);
+      onAdded();
+    } catch { toast({ title: t("errorGeneric"), variant: "destructive" }); }
+    finally { setSaving(false); }
+  };
+
+  if (!open) return (
+    <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" />{t("addServiceType")}</Button>
+  );
+
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-3">
+        <h4 className="font-semibold text-sm">{t("addServiceType")}</h4>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="space-y-1"><Label className="text-xs">{t("typeNameEn")}</Label><Input value={form.nameEn} onChange={(e) => setForm(f => ({ ...f, nameEn: e.target.value }))} className="h-8" /></div>
+          <div className="space-y-1"><Label className="text-xs">{t("typeNameAr")}</Label><Input value={form.nameAr} onChange={(e) => setForm(f => ({ ...f, nameAr: e.target.value }))} className="h-8" dir="rtl" /></div>
+          <div className="space-y-1"><Label className="text-xs">{t("typeDescEn")}</Label><Input value={form.descriptionEn} onChange={(e) => setForm(f => ({ ...f, descriptionEn: e.target.value }))} className="h-8" /></div>
+          <div className="space-y-1"><Label className="text-xs">{t("typeDescAr")}</Label><Input value={form.descriptionAr} onChange={(e) => setForm(f => ({ ...f, descriptionAr: e.target.value }))} className="h-8" dir="rtl" /></div>
+          <div className="space-y-1"><Label className="text-xs">{t("typeIcon")}</Label><Input value={form.icon} onChange={(e) => setForm(f => ({ ...f, icon: e.target.value }))} className="h-8" dir="ltr" placeholder="ruler, building-2, plug, hard-hat…" /></div>
+        </div>
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" size="sm" onClick={() => setOpen(false)}>{t("cancel")}</Button>
+          <Button size="sm" onClick={save} disabled={saving || !form.nameEn || !form.nameAr || !form.icon} className="gap-1.5"><Save className="w-3.5 h-3.5" />{t("saveChanges")}</Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ServiceTypesPanel() {
+  const { data: types, refetch } = useListServiceTypes();
+  const qc = useQueryClient();
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["/api/service-types"] }); refetch(); };
+  return (
+    <div className="space-y-4">
+      <AddServiceTypeForm onAdded={refresh} />
+      <div className="space-y-3">
+        {(types ?? []).map((st) => <ServiceTypeRow key={st.id} st={st} onSaved={refresh} />)}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Page ─── */
 export default function Services() {
   const { t, lang } = useI18n();
@@ -345,12 +466,25 @@ export default function Services() {
           )}
           <TabsTrigger value="requests">{t("myRequests")}</TabsTrigger>
           <TabsTrigger value="catalog">{t("availableServices")}</TabsTrigger>
+          {isManager && (
+            <TabsTrigger value="types" className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" />
+              {t("manageServiceTypes")}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* ── Admin/Engineer: manage all requests ── */}
         {isManager && (
           <TabsContent value="manage" className="mt-4">
             <ManagePanel />
+          </TabsContent>
+        )}
+
+        {/* ── Admin/Engineer: manage service types ── */}
+        {isManager && (
+          <TabsContent value="types" className="mt-4">
+            <ServiceTypesPanel />
           </TabsContent>
         )}
 

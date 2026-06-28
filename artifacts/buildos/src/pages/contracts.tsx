@@ -44,6 +44,7 @@ import {
   ChevronDown,
   ChevronUp,
   Save,
+  Printer,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,6 +62,32 @@ type Contract = {
 };
 
 const CONTRACT_STATUSES = ["draft", "active", "expired", "terminated"] as const;
+
+function printContract(c: { titleEn: string; titleAr: string; party: string; value: number; status: string; signedDate?: string | null }, lang: string) {
+  const isAr = lang === "ar";
+  const title = isAr ? c.titleAr : c.titleEn;
+  const html = `<!DOCTYPE html><html dir="${isAr ? "rtl" : "ltr"}"><head><meta charset="UTF-8"><title>${title}</title>
+  <style>body{font-family:'Segoe UI',Arial,sans-serif;padding:48px;color:#1a1a1a;max-width:720px;margin:0 auto}
+  h1{font-size:15px;color:#888;margin:0 0 4px}h2{font-size:26px;margin:0 0 24px;border-bottom:2px solid #e2e8f0;padding-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:16px 0}.field .lbl{font-size:11px;color:#999;margin-bottom:3px}.field .val{font-size:16px;font-weight:600}
+  .badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#f1f5f9;color:#334155}
+  .footer{font-size:10px;color:#aaa;margin-top:48px;border-top:1px solid #e8e8e8;padding-top:12px}</style></head>
+  <body><h1>بيلد أو إس · BuildOS</h1><h2>${title}</h2>
+  <div class="grid">
+    <div class="field"><div class="lbl">${isAr ? "الطرف" : "Party"}</div><div class="val">${c.party}</div></div>
+    <div class="field"><div class="lbl">${isAr ? "قيمة العقد" : "Contract Value"}</div><div class="val">${Number(c.value).toLocaleString(isAr ? "ar-SA" : "en-US")} ${isAr ? "ر.س" : "SAR"}</div></div>
+    <div class="field"><div class="lbl">${isAr ? "الحالة" : "Status"}</div><div class="val"><span class="badge">${c.status}</span></div></div>
+    <div class="field"><div class="lbl">${isAr ? "تاريخ التوقيع" : "Signed Date"}</div><div class="val">${c.signedDate ?? "—"}</div></div>
+  </div>
+  <div class="grid">
+    <div class="field"><div class="lbl">Title (EN)</div><div class="val" style="font-size:14px">${c.titleEn}</div></div>
+    <div class="field"><div class="lbl">العنوان (AR)</div><div class="val" style="font-size:14px">${c.titleAr}</div></div>
+  </div>
+  <div class="footer">${isAr ? "طُبع في" : "Printed on"}: ${new Date().toLocaleDateString(isAr ? "ar-SA" : "en-US")} · BuildOS Platform</div>
+  </body></html>`;
+  const w = window.open("", "_blank", "width=820,height=640");
+  if (w) { w.document.write(html); w.document.close(); w.print(); }
+}
 type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
 /* ─── Status label helpers ─── */
@@ -356,6 +383,13 @@ function ContractRow({ c, canManage }: { c: Contract; canManage: boolean }) {
                       <p className="text-xs text-muted-foreground mb-1">{t("signedDate")}</p>
                       <p className="font-medium">{c.signedDate ? formatDate(c.signedDate, lang) : "—"}</p>
                     </div>
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printContract(c, lang)}>
+                      <Printer className="w-3.5 h-3.5" />
+                      {t("printContract")}
+                    </Button>
                   </div>
 
                   {canManage && (

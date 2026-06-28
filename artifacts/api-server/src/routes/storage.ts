@@ -17,8 +17,20 @@ const ALLOWED_UPLOAD_TYPES = [
   "image/webp",
   "image/gif",
   "application/pdf",
+  // CAD / BIM formats
+  "application/acad",
+  "application/x-autocad",
+  "image/x-dwg",
+  "application/dxf",
+  "image/vnd.dxf",
+  "model/ifc",
+  "application/x-step",
+  "application/x-iges",
+  // Generic binary — allowed only for known CAD extensions (validated below)
+  "application/octet-stream",
 ];
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+const CAD_EXTENSIONS = ["dwg","dxf","dwf","ifc","rvt","nwd","step","stp","iges","igs","stl","obj","3ds","skp","pln"];
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB for large CAD files
 
 /**
  * POST /storage/uploads/request-url
@@ -43,6 +55,13 @@ router.post(
   if (!ALLOWED_UPLOAD_TYPES.includes(contentType)) {
     res.status(400).json({ error: "Unsupported file type" });
     return;
+  }
+  if (contentType === "application/octet-stream") {
+    const ext = name.toLowerCase().split(".").pop() ?? "";
+    if (!CAD_EXTENSIONS.includes(ext)) {
+      res.status(400).json({ error: "Unsupported file type. For binary files, only CAD formats (DWG, DXF, IFC…) are allowed." });
+      return;
+    }
   }
   if (typeof size === "number" && size > MAX_UPLOAD_BYTES) {
     res.status(400).json({ error: "File too large" });

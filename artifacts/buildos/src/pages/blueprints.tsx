@@ -20,6 +20,7 @@ import {
 import {
   Upload,
   FileText,
+  FileCode,
   Trash2,
   MessageSquare,
   ExternalLink,
@@ -181,6 +182,7 @@ function BlueprintCard({
   const [expanded, setExpanded] = useState(false);
   const title = lang === "ar" ? blueprint.titleAr : blueprint.titleEn;
   const isPdf = blueprint.fileType === "application/pdf";
+  const isImage = blueprint.fileType.startsWith("image/") && !blueprint.fileType.includes("dwg");
   const fileServingUrl = `/api/storage/objects/${blueprint.fileUrl}`;
 
   return (
@@ -188,8 +190,8 @@ function BlueprintCard({
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isPdf ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
-              {isPdf ? <FileText className="w-5 h-5" /> : <Image className="w-5 h-5" />}
+            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isPdf ? "bg-destructive/10 text-destructive" : isImage ? "bg-primary/10 text-primary" : "bg-amber-500/10 text-amber-600"}`}>
+              {isPdf ? <FileText className="w-5 h-5" /> : isImage ? <Image className="w-5 h-5" /> : <FileCode className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
               <h3 className="font-semibold truncate">{title}</h3>
@@ -260,13 +262,26 @@ function BlueprintCard({
                       title={title}
                     />
                   </div>
-                ) : (
+                ) : isImage ? (
                   <div className="rounded-lg overflow-hidden border border-border bg-secondary/20">
                     <img
                       src={fileServingUrl}
                       alt={title}
                       className="w-full max-h-72 object-contain"
                     />
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-border bg-amber-500/5 flex flex-col items-center justify-center gap-3 py-10">
+                    <FileCode className="w-12 h-12 text-amber-500" />
+                    <p className="text-sm text-muted-foreground">{t("cadFile")}</p>
+                    <a
+                      href={fileServingUrl}
+                      download={blueprint.fileName}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      {t("viewFile")}
+                    </a>
                   </div>
                 )}
 
@@ -410,7 +425,7 @@ function UploadDialog({ open, onClose, onUploaded }: { open: boolean; onClose: (
             <input
               ref={fileRef}
               type="file"
-              accept=".pdf,image/png,image/jpeg,image/webp"
+              accept=".pdf,image/png,image/jpeg,image/webp,.dwg,.dxf,.dwf,.ifc,.rvt,.nwd,.step,.stp,.iges,.igs,.stl,.skp,.pln"
               className="hidden"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />

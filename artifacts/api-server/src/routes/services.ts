@@ -53,4 +53,32 @@ router.get("/service-types", async (_req, res) => {
   res.json(rows);
 });
 
+router.post("/service-types", requireAuth, requireRole("admin", "engineer"), async (req, res) => {
+  const { nameEn, nameAr, descriptionEn, descriptionAr, icon } = req.body as Record<string, string>;
+  if (!nameEn?.trim() || !nameAr?.trim() || !icon?.trim()) {
+    res.status(400).json({ error: "nameEn, nameAr, and icon are required" });
+    return;
+  }
+  const [row] = await db
+    .insert(serviceTypes)
+    .values({ nameEn: nameEn.trim(), nameAr: nameAr.trim(), descriptionEn: descriptionEn?.trim() || null, descriptionAr: descriptionAr?.trim() || null, icon: icon.trim() })
+    .returning();
+  res.status(201).json(row);
+});
+
+router.patch("/service-types/:id", requireAuth, requireRole("admin", "engineer"), async (req, res) => {
+  const id = Number(req.params.id);
+  const { nameEn, nameAr, descriptionEn, descriptionAr, icon } = req.body as Record<string, string>;
+  const [row] = await db
+    .update(serviceTypes)
+    .set({ nameEn, nameAr, descriptionEn: descriptionEn || null, descriptionAr: descriptionAr || null, icon })
+    .where(eq(serviceTypes.id, id))
+    .returning();
+  if (!row) {
+    res.status(404).json({ error: "Service type not found" });
+    return;
+  }
+  res.json(row);
+});
+
 export default router;
