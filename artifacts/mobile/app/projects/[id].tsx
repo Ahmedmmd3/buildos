@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
+import { useOfflineQueue } from "@/hooks/useOfflineQueue";
 
 const STATUS_CYCLE: Record<string, string> = {
   todo: "in-progress",
@@ -190,6 +191,44 @@ function ProgressSlider({
   );
 }
 
+function PendingSyncBanner({
+  count,
+  isSyncing,
+  colors,
+}: {
+  count: number;
+  isSyncing: boolean;
+  colors: ReturnType<typeof useColors>;
+}) {
+  if (count === 0) return null;
+  return (
+    <View style={{
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.warning + "22",
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginHorizontal: 20,
+      marginBottom: 8,
+      borderWidth: 1,
+      borderColor: colors.warning + "44",
+    }}>
+      {isSyncing ? (
+        <ActivityIndicator size="small" color={colors.warning} />
+      ) : (
+        <Feather name="wifi-off" size={14} color={colors.warning} />
+      )}
+      <Text style={{ fontSize: 12, color: colors.warning, fontFamily: "Inter_500Medium", flex: 1 }}>
+        {isSyncing
+          ? `Syncing ${count} pending update${count !== 1 ? "s" : ""}…`
+          : `${count} pending sync${count !== 1 ? "s" : ""} — will retry when online`}
+      </Text>
+    </View>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const projectId = Number(id);
@@ -205,7 +244,6 @@ export default function ProjectDetailScreen() {
 
   const [localProgress, setLocalProgress] = useState<number | null>(null);
   const [progressSaving, setProgressSaving] = useState(false);
-  const [progressError, setProgressError] = useState(false);
   const saveProgressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [localTaskStatuses, setLocalTaskStatuses] = useState<Record<number, string>>({});
@@ -213,6 +251,14 @@ export default function ProjectDetailScreen() {
 
   const { mutateAsync: patchProject } = useUpdateProject();
   const { mutateAsync: patchTask } = useUpdateTask();
+
+  const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+
+  const { pendingCount, isSyncing, enqueue } = useOfflineQueue({
+    patchProject: ({ id: rid, data }) => patchProject({ id: rid, data }),
+    patchTask: ({ id: rid, data }) => patchTask({ id: rid, data }),
+    baseUrl,
+  });
 
   const topPadding = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -312,15 +358,20 @@ export default function ProjectDetailScreen() {
 
   function handleProgressChange(newVal: number) {
     setLocalProgress(newVal);
-    setProgressError(false);
     if (saveProgressTimer.current) clearTimeout(saveProgressTimer.current);
     saveProgressTimer.current = setTimeout(async () => {
       setProgressSaving(true);
       try {
         await patchProject({ id: projectId, data: { progress: newVal } });
       } catch {
-        setProgressError(true);
-        setLocalProgress(serverProgress);
+        // Queue for offline retry — keep the optimistic value shown to user
+        enqueue({
+          key: `progress:${projectId}`,
+          type: "progress",
+          resourceId: projectId,
+          data: { progress: newVal },
+          timestamp: Date.now(),
+        });
       } finally {
         setProgressSaving(false);
       }
@@ -334,7 +385,14 @@ export default function ProjectDetailScreen() {
     try {
       await patchTask({ id: taskId, data: { status: next } });
     } catch {
-      setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: currentStatus }));
+      // Keep optimistic status and queue for retry when online
+      enqueue({
+        key: `task:${taskId}`,
+        type: "task",
+        resourceId: taskId,
+        data: { status: next },
+        timestamp: Date.now(),
+      });
     } finally {
       setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
     }
@@ -356,17 +414,14 @@ export default function ProjectDetailScreen() {
         <StatusBadge status={project.status} colors={colors} />
       </View>
 
+      <PendingSyncBanner count={pendingCount} isSyncing={isSyncing} colors={colors} />
+
       <View style={styles.content}>
         <View style={styles.card}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
             <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("progress")}</Text>
             {progressSaving && (
               <ActivityIndicator size="small" color={colors.primary} />
-            )}
-            {progressError && !progressSaving && (
-              <Text style={{ fontSize: 11, color: colors.destructive, fontFamily: "Inter_400Regular" }}>
-                {t("updateFailed")}
-              </Text>
             )}
           </View>
 
@@ -436,6 +491,7 @@ export default function ProjectDetailScreen() {
               const taskTitle = language === "ar" && task.titleAr ? task.titleAr : task.titleEn;
               const effectiveStatus = localTaskStatuses[task.id] ?? task.status;
               const isSaving = taskSaving[task.id] ?? false;
+              const isPending = !isSaving && pendingCount > 0;
               const iconName = taskStatusIcon(effectiveStatus);
               const iconColor =
                 effectiveStatus === "done" || effectiveStatus === "completed"
@@ -460,7 +516,7 @@ export default function ProjectDetailScreen() {
                     <Feather name={iconName as never} size={18} color={iconColor} />
                   )}
                   <Text style={styles.taskTitle} numberOfLines={2}>{taskTitle}</Text>
-                  <View style={{ gap: 4 }}>
+                  <View style={{ gap: 4, alignItems: "flex-end" }}>
                     {task.priority && <PriorityBadge priority={task.priority} colors={colors} />}
                     {effectiveStatus && <StatusBadge status={effectiveStatus} colors={colors} />}
                   </View>
