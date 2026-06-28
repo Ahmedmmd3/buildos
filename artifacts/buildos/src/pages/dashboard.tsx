@@ -1,5 +1,6 @@
 import React from "react";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { Link } from "wouter";
 import {
   useGetDashboardSummary,
@@ -52,6 +53,8 @@ function contractStatusLabel(status: string, t: (k: any) => string) {
 
 export default function Dashboard() {
   const { t, lang } = useI18n();
+  const { role } = useAuth();
+  const isClient = role === "client";
   const { data: summary, isLoading } = useGetDashboardSummary();
   const { data: revenue } = useGetRevenueSeries();
   const { data: statusBreakdown } = useGetProjectStatusBreakdown();
@@ -63,16 +66,17 @@ export default function Dashboard() {
     return <div className="p-8 text-center text-muted-foreground">{t("loading")}</div>;
   }
 
-  const stats = [
-    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   href: "/app/projects" },
-    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  href: null },
-    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    href: null },
-    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      href: "/app/services" },
-    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,href: "/app/orders" },
-    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       href: "/app/suppliers" },
-    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     href: "/app/store" },
-    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  href: null },
+  const allStats = [
+    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   href: "/app/projects", clientVisible: true  },
+    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  href: null,            clientVisible: true  },
+    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    href: null,            clientVisible: true  },
+    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      href: "/app/services", clientVisible: true  },
+    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,href: "/app/orders",   clientVisible: false },
+    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       href: "/app/suppliers",clientVisible: false },
+    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     href: "/app/store",    clientVisible: false },
+    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  href: null,            clientVisible: true  },
   ];
+  const stats = isClient ? allStats.filter((s) => s.clientVisible) : allStats;
 
   const procurementData = procurement?.map((p) => ({
     name: categoryLabel(p.category, lang),
@@ -112,7 +116,7 @@ export default function Dashboard() {
       </div>
 
       {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 gap-6 ${!isClient ? "lg:grid-cols-2" : ""}`}>
         <Card>
           <CardHeader>
             <CardTitle>{t("revenueVsSpend")}</CardTitle>
@@ -148,28 +152,30 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("procurementByCategory")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={procurementData ?? []}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" width={40} />
-                <Tooltip
-                  contentStyle={{
-                    background: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: 8,
-                  }}
-                />
-                <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        {!isClient && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("procurementByCategory")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={procurementData ?? []}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" width={40} />
+                  <Tooltip
+                    contentStyle={{
+                      background: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: 8,
+                    }}
+                  />
+                  <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Bottom row: contracts + project status + activity */}
