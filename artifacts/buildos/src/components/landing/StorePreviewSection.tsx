@@ -154,27 +154,17 @@ export function StorePreviewSection() {
                       <div className="text-lg font-bold text-primary">{formatCurrency(m.price, lang)}</div>
                       <div className="text-xs text-muted-foreground">/ {m.unit}</div>
                     </div>
-                    <div className="flex gap-1">
+                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="border-border hover:border-primary/50"
-                        onClick={() => gate(() => setLocation("/app/orders"))}
+                        variant={justAdded === m.id ? "secondary" : "default"}
+                        className="gap-1.5 transition-all"
+                        onClick={() => handleAddToCart(m)}
                       >
-                        {t("requestQuote")}
+                        <AnimatedCartIcon added={justAdded === m.id} />
+                        {justAdded === m.id ? t("added") : t("addToCart")}
                       </Button>
-                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                        <Button
-                          size="sm"
-                          variant={justAdded === m.id ? "secondary" : "default"}
-                          className="gap-1.5 transition-all"
-                          onClick={() => handleAddToCart(m)}
-                        >
-                          <AnimatedCartIcon added={justAdded === m.id} />
-                          {justAdded === m.id ? t("added") : t("addToCart")}
-                        </Button>
-                      </motion.div>
-                    </div>
+                    </motion.div>
                   </div>
                 </CardContent>
               </Card>
