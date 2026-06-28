@@ -7,6 +7,7 @@ import {
   serviceRequests,
   materials,
   orders,
+  orderItems,
   suppliers,
   contracts,
   invoices,
@@ -23,6 +24,7 @@ async function seed() {
   await db.delete(serviceRequests);
   await db.delete(serviceTypes);
   await db.delete(materials);
+  await db.delete(orderItems);
   await db.delete(orders);
   await db.delete(suppliers);
   await db.delete(contracts);
@@ -266,11 +268,74 @@ async function seed() {
     { nameEn: "Riyadh Cables", nameAr: "أسلاك الرياض", category: "electrical", rating: 4.8, productsCount: 95, location: "Riyadh", verified: false },
   ]);
 
-  await db.insert(orders).values([
+  const insertedOrders = await db.insert(orders).values([
     { reference: "PO-100231", type: "order", status: "delivered", total: 412000, supplierName: "Hadeed SABIC", itemsCount: 8 },
     { reference: "PO-100232", type: "order", status: "shipped", total: 96500, supplierName: "Saudi Ceramics", itemsCount: 12 },
     { reference: "RFQ-100233", type: "rfq", status: "pending", total: 0, supplierName: "Marble Palace", itemsCount: 5 },
     { reference: "PO-100234", type: "order", status: "processing", total: 158000, supplierName: "Jotun Saudi", itemsCount: 20 },
+  ]).returning();
+
+  const [po1, po2, rfq3, po4] = insertedOrders;
+
+  // PO-100231: Hadeed SABIC — steel materials (total 412,000)
+  await db.insert(orderItems).values([
+    { orderId: po1.id, nameEn: "Steel Rebar 16mm", nameAr: "حديد تسليح 16مم", unit: "ton", unitAr: "طن", quantity: 100, unitPrice: 900 },
+    { orderId: po1.id, nameEn: "Steel Rebar 12mm", nameAr: "حديد تسليح 12مم", unit: "ton", unitAr: "طن", quantity: 80, unitPrice: 850 },
+    { orderId: po1.id, nameEn: "HEA200 Steel Beam", nameAr: "حديد هيكلي HEA200", unit: "ton", unitAr: "طن", quantity: 20, unitPrice: 2800 },
+    { orderId: po1.id, nameEn: "Steel Pipe 4\"", nameAr: "أنبوب حديد 4\"", unit: "m", unitAr: "م", quantity: 500, unitPrice: 120 },
+    { orderId: po1.id, nameEn: "Steel Plate 10mm", nameAr: "صفيحة فولاذية 10مم", unit: "ton", unitAr: "طن", quantity: 15, unitPrice: 3200 },
+    { orderId: po1.id, nameEn: "Steel Rebar 8mm", nameAr: "حديد تسليح 8مم", unit: "ton", unitAr: "طن", quantity: 40, unitPrice: 750 },
+    { orderId: po1.id, nameEn: "Binding Wire", nameAr: "أسلاك ربط", unit: "kg", unitAr: "كجم", quantity: 2000, unitPrice: 15 },
+    { orderId: po1.id, nameEn: "Structural Bolts & Fasteners", nameAr: "براغي ومسامير هيكلية", unit: "pcs", unitAr: "قطعة", quantity: 10000, unitPrice: 3 },
+  ]);
+
+  // PO-100232: Saudi Ceramics — tiles & sanitaryware (total 96,500)
+  await db.insert(orderItems).values([
+    { orderId: po2.id, nameEn: "Porcelain Floor Tile 60×60", nameAr: "بلاط أرضية بورسلين 60×60", unit: "m²", unitAr: "م²", quantity: 500, unitPrice: 65 },
+    { orderId: po2.id, nameEn: "Wall Tile 30×60", nameAr: "بلاط جدار 30×60", unit: "m²", unitAr: "م²", quantity: 300, unitPrice: 55 },
+    { orderId: po2.id, nameEn: "Bathroom Suite (WC + Basin)", nameAr: "طقم حمام (مرحاض + حوض)", unit: "set", unitAr: "طقم", quantity: 8, unitPrice: 2200 },
+    { orderId: po2.id, nameEn: "Bathtub Acrylic 170cm", nameAr: "بانيو أكريليك 170سم", unit: "pcs", unitAr: "قطعة", quantity: 4, unitPrice: 1800 },
+    { orderId: po2.id, nameEn: "Shower Cabin 90×90", nameAr: "كابينة استحمام 90×90", unit: "pcs", unitAr: "قطعة", quantity: 4, unitPrice: 2500 },
+    { orderId: po2.id, nameEn: "Kitchen Sink Double", nameAr: "حوض مطبخ مزدوج", unit: "pcs", unitAr: "قطعة", quantity: 6, unitPrice: 850 },
+    { orderId: po2.id, nameEn: "Grout & Adhesive", nameAr: "مونة ولصاق بلاط", unit: "bag", unitAr: "كيس", quantity: 200, unitPrice: 35 },
+    { orderId: po2.id, nameEn: "Waterproofing Membrane", nameAr: "غشاء عازل للماء", unit: "m²", unitAr: "م²", quantity: 250, unitPrice: 45 },
+    { orderId: po2.id, nameEn: "Expansion Joint Strip", nameAr: "شريط فاصل التمدد", unit: "m", unitAr: "م", quantity: 400, unitPrice: 12 },
+    { orderId: po2.id, nameEn: "Anti-slip Mosaic Tile", nameAr: "فسيفساء مضادة للانزلاق", unit: "m²", unitAr: "م²", quantity: 80, unitPrice: 95 },
+    { orderId: po2.id, nameEn: "Decorative Border Tile", nameAr: "بلاط زخرفي حدودي", unit: "m", unitAr: "م", quantity: 300, unitPrice: 28 },
+    { orderId: po2.id, nameEn: "Caulking & Sealant", nameAr: "مانع تسرب وكوكينج", unit: "tube", unitAr: "أنبوبة", quantity: 100, unitPrice: 22 },
+  ]);
+
+  // RFQ-100233: Marble Palace — marble request (price TBD)
+  await db.insert(orderItems).values([
+    { orderId: rfq3.id, nameEn: "Bianco Carrara Marble 2cm", nameAr: "رخام بيانكو كرارا 2سم", unit: "m²", unitAr: "م²", quantity: 200, unitPrice: 0 },
+    { orderId: rfq3.id, nameEn: "Nero Marquina Marble 2cm", nameAr: "رخام نيرو ماركينا 2سم", unit: "m²", unitAr: "م²", quantity: 80, unitPrice: 0 },
+    { orderId: rfq3.id, nameEn: "Marble Stair Tread 120cm", nameAr: "درجة سلم رخام 120سم", unit: "pcs", unitAr: "قطعة", quantity: 40, unitPrice: 0 },
+    { orderId: rfq3.id, nameEn: "Marble Window Sill 30cm", nameAr: "عتبة نافذة رخام 30سم", unit: "pcs", unitAr: "قطعة", quantity: 60, unitPrice: 0 },
+    { orderId: rfq3.id, nameEn: "Marble Polishing & Finishing", nameAr: "تلميع وتشطيب الرخام", unit: "m²", unitAr: "م²", quantity: 280, unitPrice: 0 },
+  ]);
+
+  // PO-100234: Jotun Saudi — paints & coatings (total 158,000)
+  await db.insert(orderItems).values([
+    { orderId: po4.id, nameEn: "Jotun Jotashield Extreme 20L", nameAr: "جوتن جوتاشيلد اكستريم 20 لتر", unit: "pail", unitAr: "دلو", quantity: 60, unitPrice: 520 },
+    { orderId: po4.id, nameEn: "Jotun Fenomastic Pure Brilliant 20L", nameAr: "جوتن فينوماستيك برليانت 20 لتر", unit: "pail", unitAr: "دلو", quantity: 80, unitPrice: 480 },
+    { orderId: po4.id, nameEn: "Jotun Jotafloor TopCoat 5L", nameAr: "جوتن جوتافلور طبقة نهائية 5 لتر", unit: "can", unitAr: "علبة", quantity: 40, unitPrice: 350 },
+    { orderId: po4.id, nameEn: "Jotun Multicoat Primer 20L", nameAr: "جوتن مالتيكوت أساس 20 لتر", unit: "pail", unitAr: "دلو", quantity: 50, unitPrice: 320 },
+    { orderId: po4.id, nameEn: "Jotun Waterflex Waterproofing 20L", nameAr: "جوتن ووترفليكس عازل 20 لتر", unit: "pail", unitAr: "دلو", quantity: 30, unitPrice: 580 },
+    { orderId: po4.id, nameEn: "Anti-Corrosion Epoxy Primer 5L", nameAr: "أساس إيبوكسي مضاد للصدأ 5 لتر", unit: "can", unitAr: "علبة", quantity: 25, unitPrice: 420 },
+    { orderId: po4.id, nameEn: "Textured Stone Finish Paint 20L", nameAr: "دهان حجري مُنسَّق 20 لتر", unit: "pail", unitAr: "دلو", quantity: 20, unitPrice: 610 },
+    { orderId: po4.id, nameEn: "Solvent Thinner 4L", nameAr: "مذيب ومخفف 4 لتر", unit: "can", unitAr: "علبة", quantity: 100, unitPrice: 45 },
+    { orderId: po4.id, nameEn: "Paint Roller 23cm (box 12)", nameAr: "رول دهان 23سم (كرتون 12)", unit: "box", unitAr: "كرتون", quantity: 20, unitPrice: 180 },
+    { orderId: po4.id, nameEn: "Masking Tape 48mm×50m", nameAr: "شريط تغطية 48مم×50م", unit: "roll", unitAr: "بكرة", quantity: 200, unitPrice: 18 },
+    { orderId: po4.id, nameEn: "Sandpaper Sheets (box 100)", nameAr: "ورق صنفرة (كرتون 100 ورقة)", unit: "box", unitAr: "كرتون", quantity: 30, unitPrice: 85 },
+    { orderId: po4.id, nameEn: "Paint Tray & Grid Set", nameAr: "طاسة وشبكة دهان", unit: "set", unitAr: "طقم", quantity: 40, unitPrice: 35 },
+    { orderId: po4.id, nameEn: "Brush Set Professional", nameAr: "طقم فرش احترافية", unit: "set", unitAr: "طقم", quantity: 30, unitPrice: 75 },
+    { orderId: po4.id, nameEn: "Spray Machine Airless 500W", nameAr: "مكينة رش بدون هواء 500 واط", unit: "pcs", unitAr: "قطعة", quantity: 2, unitPrice: 3500 },
+    { orderId: po4.id, nameEn: "Protective Sheet Plastic 4×5m", nameAr: "شيت حماية بلاستيك 4×5م", unit: "roll", unitAr: "بكرة", quantity: 50, unitPrice: 28 },
+    { orderId: po4.id, nameEn: "Sugar Soap Cleaner 5L", nameAr: "منظف شوقر صوب 5 لتر", unit: "can", unitAr: "علبة", quantity: 30, unitPrice: 65 },
+    { orderId: po4.id, nameEn: "Scraper & Putty Knife Set", nameAr: "طقم مكشطة وسكين معجون", unit: "set", unitAr: "طقم", quantity: 20, unitPrice: 55 },
+    { orderId: po4.id, nameEn: "Floor Paint Non-Slip 20L", nameAr: "دهان أرضية مضاد للانزلاق 20 لتر", unit: "pail", unitAr: "دلو", quantity: 15, unitPrice: 490 },
+    { orderId: po4.id, nameEn: "Cement Filler & Putty 20kg", nameAr: "فيلر إسمنتي ومعجون 20كجم", unit: "bag", unitAr: "كيس", quantity: 60, unitPrice: 55 },
+    { orderId: po4.id, nameEn: "Silicone Sealant 300ml", nameAr: "سيليكون سيلانت 300مل", unit: "tube", unitAr: "أنبوبة", quantity: 120, unitPrice: 25 },
   ]);
 
   await db.insert(contracts).values([

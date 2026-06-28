@@ -89,6 +89,17 @@ export const orders = pgTable("orders", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const orderItems = pgTable("order_items", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  nameEn: text("name_en").notNull(),
+  nameAr: text("name_ar").notNull(),
+  unit: text("unit").notNull(),
+  unitAr: text("unit_ar").notNull(),
+  quantity: doublePrecision("quantity").notNull().default(1),
+  unitPrice: doublePrecision("unit_price").notNull().default(0),
+});
+
 export const suppliers = pgTable("suppliers", {
   id: serial("id").primaryKey(),
   nameEn: text("name_en").notNull(),

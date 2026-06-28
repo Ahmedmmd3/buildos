@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
 import { useListOrders } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,9 +10,250 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
-import { Award, TrendingDown, Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash } from "lucide-react";
+import { Award, TrendingDown, Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText } from "lucide-react";
+
+interface OrderItem {
+  id: number;
+  orderId: number;
+  nameEn: string;
+  nameAr: string;
+  unit: string;
+  unitAr: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+interface Order {
+  id: number;
+  reference: string;
+  type: string;
+  status: string;
+  total: number;
+  supplierName: string;
+  itemsCount?: number;
+  createdAt: string;
+}
+
+function printInvoice(order: Order, items: OrderItem[], lang: string) {
+  const isAr = lang === "ar";
+  const dir = isAr ? "rtl" : "ltr";
+  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const vat = subtotal * 0.15;
+  const grand = subtotal + vat;
+  const fmt = (n: number) =>
+    n.toLocaleString(isAr ? "ar-SA" : "en-SA", { style: "currency", currency: "SAR", maximumFractionDigits: 0 });
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(isAr ? "ar-SA" : "en-SA", { year: "numeric", month: "long", day: "numeric" });
+
+  const rows = items.map((it) => {
+    const lineTotal = it.quantity * it.unitPrice;
+    return `<tr>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e5e5;">${isAr ? it.nameAr : it.nameEn}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e5e5;text-align:center;">${it.quantity.toLocaleString()}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e5e5;text-align:center;">${isAr ? it.unitAr : it.unit}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e5e5;text-align:end;">${it.unitPrice > 0 ? fmt(it.unitPrice) : (isAr ? "عند الطلب" : "On Request")}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e5e5;text-align:end;font-weight:600;">${lineTotal > 0 ? fmt(lineTotal) : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  const typeLabel = order.type === "rfq"
+    ? (isAr ? "طلب عرض سعر" : "Request for Quote")
+    : (isAr ? "أمر شراء" : "Purchase Order");
+
+  const html = `<!DOCTYPE html>
+<html dir="${dir}" lang="${lang}">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${order.reference}</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:${isAr ? "'Segoe UI',Tahoma,Arial,sans-serif" : "system-ui,sans-serif"};background:#fff;color:#1a1a1a;direction:${dir};}
+    .page{max-width:900px;margin:0 auto;padding:40px 32px;}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:36px;}
+    .brand{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+    .brand span{color:#c2410c;}
+    .meta{text-align:${isAr ? "left" : "right"};font-size:13px;color:#666;line-height:1.7;}
+    .title{font-size:26px;font-weight:700;margin-bottom:6px;}
+    .badge{display:inline-block;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:600;margin-bottom:24px;}
+    .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px;}
+    .info-box{background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;padding:16px;}
+    .info-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+    .info-value{font-size:14px;font-weight:600;}
+    table{width:100%;border-collapse:collapse;margin-bottom:24px;}
+    thead{background:#1a1a1a;color:#fff;}
+    thead th{padding:12px;text-align:${isAr ? "right" : "left"};font-size:13px;font-weight:600;}
+    thead th:nth-child(2),thead th:nth-child(3){text-align:center;}
+    thead th:nth-child(4),thead th:nth-child(5){text-align:end;}
+    tbody tr:hover{background:#fafafa;}
+    .totals{width:320px;margin-${isAr ? "left" : "right"}:0;margin-${isAr ? "right" : "left"}:auto;}
+    .total-row{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;border-bottom:1px solid #f0f0f0;}
+    .grand{font-size:16px;font-weight:700;color:#c2410c;border-top:2px solid #1a1a1a;padding-top:12px;margin-top:4px;}
+    .footer{margin-top:48px;padding-top:16px;border-top:1px solid #e5e5e5;font-size:11px;color:#888;display:flex;justify-content:space-between;}
+    @media print{.page{padding:24px;}}
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div>
+      <div class="brand">بيلد <span>أو إس</span></div>
+      <div style="font-size:12px;color:#888;margin-top:4px;">buildos.sa</div>
+    </div>
+    <div class="meta">
+      <div>${fmtDate(order.createdAt)}</div>
+      <div style="font-weight:600;font-size:14px;">${order.reference}</div>
+    </div>
+  </div>
+
+  <div class="title">${isAr ? "فاتورة شراء إلكترونية" : "Electronic Purchase Invoice"}</div>
+  <div class="badge">${typeLabel}</div>
+
+  <div class="info-grid">
+    <div class="info-box">
+      <div class="info-label">${isAr ? "المورد" : "Supplier"}</div>
+      <div class="info-value">${order.supplierName}</div>
+    </div>
+    <div class="info-box">
+      <div class="info-label">${isAr ? "الحالة" : "Status"}</div>
+      <div class="info-value">${order.status}</div>
+    </div>
+    <div class="info-box">
+      <div class="info-label">${isAr ? "عدد البنود" : "Items Count"}</div>
+      <div class="info-value">${items.length}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>${isAr ? "وصف الصنف" : "Item Description"}</th>
+        <th>${isAr ? "الكمية" : "Qty"}</th>
+        <th>${isAr ? "الوحدة" : "Unit"}</th>
+        <th>${isAr ? "سعر الوحدة" : "Unit Price"}</th>
+        <th>${isAr ? "الإجمالي" : "Total"}</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+
+  ${subtotal > 0 ? `
+  <div class="totals">
+    <div class="total-row"><span>${isAr ? "المجموع الفرعي" : "Subtotal"}</span><span>${fmt(subtotal)}</span></div>
+    <div class="total-row"><span>${isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)"}</span><span>${fmt(vat)}</span></div>
+    <div class="total-row grand"><span>${isAr ? "الإجمالي النهائي" : "Grand Total"}</span><span>${fmt(grand)}</span></div>
+  </div>` : `<p style="color:#888;font-size:13px;text-align:center;padding:16px;">${isAr ? "الأسعار ستُحدَّد بعد استلام عروض الأسعار" : "Prices will be confirmed upon receipt of quotes."}</p>`}
+
+  <div class="footer">
+    <span>${isAr ? "هذه فاتورة إلكترونية معتمدة" : "This is a certified electronic invoice"}</span>
+    <span>${new Date().toLocaleDateString(isAr ? "ar-SA" : "en-SA")}</span>
+  </div>
+</div>
+<script>window.onload=()=>{window.print();}</script>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank", "width=960,height=700");
+  if (win) { win.document.write(html); win.document.close(); }
+}
+
+function OrderItemsPanel({ order, lang, t }: { order: Order; lang: string; t: (k: string) => string }) {
+  const { data: items = [], isLoading } = useQuery<OrderItem[]>({
+    queryKey: ["order-items", order.id],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/items`, { credentials: "include" });
+      return res.json();
+    },
+    staleTime: 60_000,
+  });
+
+  const fmt = (n: number) => n.toLocaleString(lang === "ar" ? "ar-SA" : "en-SA", { style: "currency", currency: "SAR", maximumFractionDigits: 0 });
+
+  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const vat = subtotal * 0.15;
+  const grand = subtotal + vat;
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground py-4 text-center">{t("loadingItems")}</p>;
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Line items table */}
+      <div>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5" />
+          {t("lineItems")}
+        </p>
+        <div className="rounded-lg border border-border overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/60">
+                <TableHead className="text-xs">{t("itemName")}</TableHead>
+                <TableHead className="text-xs text-center w-20">{t("itemQty")}</TableHead>
+                <TableHead className="text-xs text-center w-20">{t("itemUnit")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("itemUnitPrice")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("itemTotal")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item, idx) => {
+                const lineTotal = item.quantity * item.unitPrice;
+                return (
+                  <TableRow key={item.id} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
+                    <TableCell className="text-sm font-medium">{lang === "ar" ? item.nameAr : item.nameEn}</TableCell>
+                    <TableCell className="text-sm text-center">{item.quantity.toLocaleString()}</TableCell>
+                    <TableCell className="text-sm text-center text-muted-foreground">{lang === "ar" ? item.unitAr : item.unit}</TableCell>
+                    <TableCell className="text-sm text-end">
+                      {item.unitPrice > 0 ? fmt(item.unitPrice) : <span className="text-muted-foreground text-xs">{t("priceOnRequest")}</span>}
+                    </TableCell>
+                    <TableCell className="text-sm text-end font-semibold">
+                      {lineTotal > 0 ? fmt(lineTotal) : "—"}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Totals + Print button */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        {subtotal > 0 ? (
+          <div className="bg-background border border-border rounded-lg p-4 space-y-2 min-w-[280px]">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">{t("subtotal")}</span>
+              <span className="font-medium">{fmt(subtotal)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">{t("vat")}</span>
+              <span className="font-medium">{fmt(vat)}</span>
+            </div>
+            <Separator />
+            <div className="flex justify-between text-base font-bold">
+              <span>{t("grandTotal")}</span>
+              <span className="text-primary">{fmt(grand)}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground italic">{t("quoteOnRequest")}</p>
+        )}
+
+        <Button
+          variant="outline"
+          className="gap-2 shrink-0"
+          onClick={() => printInvoice(order, items, lang)}
+        >
+          <Printer className="w-4 h-4" />
+          {t("printInvoice")}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function RfqCompareGrid() {
   const { t, lang } = useI18n();
@@ -167,80 +409,54 @@ function AllOrdersTable() {
                       </TableCell>
                     </TableRow>
 
-                    {/* Expanded detail row */}
+                    {/* Expanded detail + line items row */}
                     {isOpen && (
-                      <TableRow className="bg-muted/30 hover:bg-muted/30">
+                      <TableRow className="bg-muted/20 hover:bg-muted/20">
                         <TableCell colSpan={7} className="py-0">
-                          <AnimatePresence>
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: "auto" }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden"
-                            >
-                              <div className="py-4 px-2">
-                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                                  {t("orderDetails")}
-                                </p>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                  {/* Reference */}
-                                  <div className="flex items-start gap-2">
-                                    <Hash className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">{t("reference")}</p>
-                                      <p className="font-semibold font-mono text-sm">{o.reference}</p>
-                                    </div>
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.22 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="py-5 px-3 space-y-5">
+                              {/* Header summary */}
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div className="flex items-start gap-2">
+                                  <Hash className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                  <div>
+                                    <p className="text-xs text-muted-foreground">{t("reference")}</p>
+                                    <p className="font-semibold font-mono text-sm">{o.reference}</p>
                                   </div>
-                                  {/* Type */}
-                                  <div className="flex items-start gap-2">
-                                    <Package className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">{t("type")}</p>
-                                      <p className="font-semibold text-sm">
-                                        {o.type === "rfq" ? t("rfqRequest") : t("purchaseOrder")}
-                                      </p>
-                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <Package className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                  <div>
+                                    <p className="text-xs text-muted-foreground">{t("type")}</p>
+                                    <p className="font-semibold text-sm">{o.type === "rfq" ? t("rfqRequest") : t("purchaseOrder")}</p>
                                   </div>
-                                  {/* Supplier */}
-                                  <div className="flex items-start gap-2">
-                                    <Building2 className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">{t("compareSupplier")}</p>
-                                      <p className="font-semibold text-sm">{o.supplierName}</p>
-                                    </div>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <Building2 className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                  <div>
+                                    <p className="text-xs text-muted-foreground">{t("compareSupplier")}</p>
+                                    <p className="font-semibold text-sm">{o.supplierName}</p>
                                   </div>
-                                  {/* Date */}
-                                  <div className="flex items-start gap-2">
-                                    <CalendarDays className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">{t("orderedOn")}</p>
-                                      <p className="font-semibold text-sm">{formatDate(o.createdAt)}</p>
-                                    </div>
-                                  </div>
-                                  {/* Items */}
-                                  <div className="rounded-lg bg-background border border-border p-3 text-center">
-                                    <p className="text-xs text-muted-foreground mb-1">{t("compareItems")}</p>
-                                    <p className="text-2xl font-bold">{o.itemsCount ?? 0}</p>
-                                  </div>
-                                  {/* Total */}
-                                  <div className="rounded-lg bg-background border border-border p-3 text-center sm:col-span-2">
-                                    <p className="text-xs text-muted-foreground mb-1">{t("comparePrice")}</p>
-                                    <p className="text-2xl font-bold text-primary">
-                                      {o.total > 0 ? formatCurrency(o.total, lang) : t("quoteOnRequest")}
-                                    </p>
-                                  </div>
-                                  {/* Status */}
-                                  <div className="rounded-lg bg-background border border-border p-3 text-center">
-                                    <p className="text-xs text-muted-foreground mb-1">{t("compareStatus")}</p>
-                                    <Badge variant={statusVariant(o.status)} className="text-sm px-3 py-1">
-                                      {statusLabel(o.status, lang)}
-                                    </Badge>
+                                </div>
+                                <div className="flex items-start gap-2">
+                                  <CalendarDays className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                  <div>
+                                    <p className="text-xs text-muted-foreground">{t("orderedOn")}</p>
+                                    <p className="font-semibold text-sm">{formatDate(o.createdAt)}</p>
                                   </div>
                                 </div>
                               </div>
-                            </motion.div>
-                          </AnimatePresence>
+
+                              {/* Line items + totals + print */}
+                              <OrderItemsPanel order={o as Order} lang={lang} t={t} />
+                            </div>
+                          </motion.div>
                         </TableCell>
                       </TableRow>
                     )}
