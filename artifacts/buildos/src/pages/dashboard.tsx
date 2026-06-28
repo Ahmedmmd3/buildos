@@ -56,6 +56,7 @@ export default function Dashboard() {
   const { role } = useAuth();
   const isClient = role === "client";
   const isEngineer = role === "engineer";
+  const isContractor = role === "contractor";
   const { data: summary, isLoading } = useGetDashboardSummary();
   const { data: revenue } = useGetRevenueSeries();
   const { data: statusBreakdown } = useGetProjectStatusBreakdown();
@@ -68,17 +69,18 @@ export default function Dashboard() {
   }
 
   const allStats = [
-    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   href: "/app/projects", clientVisible: true,  engineerVisible: true  },
-    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  href: null,            clientVisible: true,  engineerVisible: false },
-    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    href: null,            clientVisible: true,  engineerVisible: false },
-    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      href: "/app/services", clientVisible: true,  engineerVisible: true  },
-    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,href: "/app/orders",   clientVisible: false, engineerVisible: true  },
-    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       href: "/app/suppliers",clientVisible: false, engineerVisible: true  },
-    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     href: "/app/store",    clientVisible: false, engineerVisible: true  },
-    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  href: null,            clientVisible: true,  engineerVisible: true  },
+    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   href: "/app/projects", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
+    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: false },
+    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: true  },
+    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      href: "/app/services", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
+    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,href: "/app/orders",   clientVisible: false, engineerVisible: true,  contractorVisible: true  },
+    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       href: "/app/suppliers",clientVisible: false, engineerVisible: true,  contractorVisible: false },
+    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     href: "/app/store",    clientVisible: false, engineerVisible: true,  contractorVisible: true  },
+    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  href: null,            clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
   ];
-  const stats = isClient   ? allStats.filter((s) => s.clientVisible)
-              : isEngineer ? allStats.filter((s) => s.engineerVisible)
+  const stats = isClient     ? allStats.filter((s) => s.clientVisible)
+              : isEngineer   ? allStats.filter((s) => s.engineerVisible)
+              : isContractor ? allStats.filter((s) => s.contractorVisible)
               : allStats;
 
   const procurementData = procurement?.map((p) => ({
@@ -118,8 +120,8 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Charts row — hidden for engineer (financial data) */}
-      {!isEngineer && (
+      {/* Charts row — hidden for engineer + contractor (financial data) */}
+      {!isEngineer && !isContractor && (
       <div className={`grid grid-cols-1 gap-6 ${!isClient ? "lg:grid-cols-2" : ""}`}>
         <Card>
           <CardHeader>
