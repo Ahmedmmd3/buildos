@@ -817,6 +817,94 @@ paths:
               schema:
                 $ref: "#/components/schemas/Invoice"
 
+  /blueprints:
+    get:
+      operationId: listBlueprints
+      tags: [blueprints]
+      summary: List blueprints
+      responses:
+        "200":
+          description: List of blueprints
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Blueprint"
+    post:
+      operationId: createBlueprint
+      tags: [blueprints]
+      summary: Upload a blueprint record (engineer only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlueprintInput"
+      responses:
+        "201":
+          description: Blueprint created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Blueprint"
+
+  /blueprints/{id}:
+    delete:
+      operationId: deleteBlueprint
+      tags: [blueprints]
+      summary: Delete a blueprint (engineer only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /blueprints/{id}/comments:
+    get:
+      operationId: listBlueprintComments
+      tags: [blueprints]
+      summary: List comments for a blueprint
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlueprintComment"
+    post:
+      operationId: addBlueprintComment
+      tags: [blueprints]
+      summary: Add a comment to a blueprint
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlueprintCommentInput"
+      responses:
+        "201":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlueprintComment"
+
   /activity:
     get:
       operationId: listActivity
@@ -1245,6 +1333,53 @@ components:
         status: { type: string }
         amount: { type: number }
         dueDate: { type: string }
+
+    Blueprint:
+      type: object
+      required: [id, titleEn, titleAr, fileUrl, fileName, fileType, uploadedBy, version, createdAt]
+      properties:
+        id: { type: integer }
+        titleEn: { type: string }
+        titleAr: { type: string }
+        description: { type: ["string", "null"] }
+        fileUrl: { type: string }
+        fileName: { type: string }
+        fileType: { type: string }
+        uploadedBy: { type: string }
+        version: { type: integer }
+        createdAt: { type: string }
+
+    BlueprintInput:
+      type: object
+      required: [titleEn, titleAr, fileUrl, fileName, fileType, uploadedBy]
+      properties:
+        titleEn: { type: string, minLength: 1 }
+        titleAr: { type: string, minLength: 1 }
+        description: { type: string }
+        fileUrl: { type: string }
+        fileName: { type: string }
+        fileType: { type: string }
+        uploadedBy: { type: string }
+        version: { type: integer }
+
+    BlueprintComment:
+      type: object
+      required: [id, blueprintId, authorName, role, comment, createdAt]
+      properties:
+        id: { type: integer }
+        blueprintId: { type: integer }
+        authorName: { type: string }
+        role: { type: string }
+        comment: { type: string }
+        createdAt: { type: string }
+
+    BlueprintCommentInput:
+      type: object
+      required: [authorName, role, comment]
+      properties:
+        authorName: { type: string, minLength: 1 }
+        role: { type: string, minLength: 1 }
+        comment: { type: string, minLength: 1 }
 
     ActivityItem:
       type: object

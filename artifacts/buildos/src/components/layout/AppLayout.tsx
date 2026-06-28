@@ -12,7 +12,8 @@ import {
   FileText, 
   Receipt,
   LogOut,
-  Globe
+  Globe,
+  FolderOpen,
 } from "lucide-react";
 import { NotificationsBell } from "./NotificationsBell";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       { href: "/app/suppliers", label: t("suppliers"), icon: Users },
       { href: "/app/contracts", label: t("contracts"), icon: FileText },
       { href: "/app/invoices", label: t("invoices"), icon: Receipt },
+      { href: "/app/blueprints", label: t("blueprints"), icon: FolderOpen },
     ] satisfies { href: AppRoute; label: string; icon: typeof LayoutDashboard }[]
   ).filter((item) => canAccess(role, item.href));
 

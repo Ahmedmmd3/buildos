@@ -12,6 +12,7 @@ import suppliersRouter from "./suppliers";
 import contractsRouter from "./contracts";
 import invoicesRouter from "./invoices";
 import activityRouter from "./activity";
+import blueprintsRouter from "./blueprints";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(suppliersRouter);
 router.use(contractsRouter);
 router.use(invoicesRouter);
 router.use(activityRouter);
+router.use(blueprintsRouter);
 
 export default router;

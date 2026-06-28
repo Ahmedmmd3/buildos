@@ -16,8 +16,9 @@ const ALLOWED_UPLOAD_TYPES = [
   "image/png",
   "image/webp",
   "image/gif",
+  "application/pdf",
 ];
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 
 /**
  * POST /storage/uploads/request-url
@@ -29,7 +30,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 router.post(
   "/storage/uploads/request-url",
   requireAuth,
-  requireRole("supplier", "admin"),
+  requireRole("supplier", "admin", "engineer"),
   async (req: Request, res: Response) => {
   const parsed = RequestUploadUrlBody.safeParse(req.body);
   if (!parsed.success) {

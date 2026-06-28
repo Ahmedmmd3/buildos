@@ -131,6 +131,28 @@ export const activity = pgTable("activity", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const blueprints = pgTable("blueprints", {
+  id: serial("id").primaryKey(),
+  titleEn: text("title_en").notNull(),
+  titleAr: text("title_ar").notNull(),
+  description: text("description"),
+  fileUrl: text("file_url").notNull(),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull().default("application/pdf"),
+  uploadedBy: text("uploaded_by").notNull(),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const blueprintComments = pgTable("blueprint_comments", {
+  id: serial("id").primaryKey(),
+  blueprintId: integer("blueprint_id").notNull(),
+  authorName: text("author_name").notNull(),
+  role: text("role").notNull(),
+  comment: text("comment").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),

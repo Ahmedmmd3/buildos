@@ -1,1 +1,2 @@
 - [BuildOS auth architecture](auth-architecture.md) — server-side httpOnly signed-cookie sessions (HMAC, no jsonwebtoken); requireAuth+requireRole on every mutating route, roles aligned to ROLE_ACCESS.
+- [Blueprints module](blueprints-module.md) — file upload via presigned GCS URLs; API routes use manual validation (no zod in api-server); contractor + engineer can both access /app/blueprints.
