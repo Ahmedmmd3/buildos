@@ -75,6 +75,10 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 overrides:
+  # Pin @types/react to a single version to avoid duplicate-type conflicts
+  # between the buildos web app (needs 19.2+) and the mobile app (ships 19.1).
+  "@types/react": "^19.1.17"
+  "@types/react-dom": "^19.1.11"
   # replit uses linux-x64 only, we can exclude all other platforms
   "esbuild>@esbuild/darwin-arm64": "-"
   "esbuild>@esbuild/darwin-x64": "-"

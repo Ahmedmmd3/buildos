@@ -25,7 +25,7 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
       ? clientProjects.reduce((s, p) => s + (p.progress ?? 0), 0) / clientProjects.length
       : 0;
 
-    return res.json({
+    res.json({
       activeProjects,
       totalRevenue,
       totalSpend,
@@ -35,6 +35,7 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
       materialsCount: 0,
       completionRate: Math.round(completionRate),
     });
+    return;
   }
 
   const [allProjects, allServices, allOrders, allSuppliers, allMaterials] =
@@ -88,13 +89,14 @@ router.get("/dashboard/revenue", requireAuth, async (req, res) => {
     const totalSpent = clientProjects.reduce((s, p) => s + (p.spent ?? 0), 0);
     const monthlySpend = Math.round(totalSpent / 12);
 
-    return res.json(
+    res.json(
       Array.from({ length: 12 }, (_, i) => ({
         month: String(i + 1),
         revenue: revenueByMonth[i + 1] ?? 0,
         spend: monthlySpend,
       })),
     );
+    return;
   }
 
   const data = Array.from({ length: 12 }, (_, i) => {
@@ -118,9 +120,10 @@ router.get("/dashboard/project-status", requireAuth, async (req, res) => {
     for (const p of clientProjects) {
       counts[p.status] = (counts[p.status] ?? 0) + 1;
     }
-    return res.json(
+    res.json(
       Object.entries(counts).map(([status, count]) => ({ status, count })),
     );
+    return;
   }
 
   const rows = await db
@@ -132,7 +135,8 @@ router.get("/dashboard/project-status", requireAuth, async (req, res) => {
 
 router.get("/dashboard/procurement", requireAuth, async (req, res) => {
   if (req.user!.role === "client") {
-    return res.json([]);
+    res.json([]);
+    return;
   }
 
   const matRows = await db

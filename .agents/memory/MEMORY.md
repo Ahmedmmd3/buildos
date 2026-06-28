@@ -2,3 +2,5 @@
 - [Engineer role rules](engineer-role-rules.md) — engineer has no invoices/financial; dashboard hides revenue+spend; can edit project progress (slider), upload CAD files, manage service types (POST/PATCH /service-types).
 - [Storage CAD support](storage-cad.md) — allowed types include CAD MIME types + extension-check for application/octet-stream; max 100MB; CAD extensions: dwg,dxf,dwf,ifc,rvt,nwd,step,stp,iges,igs,stl,skp,pln.
 - [Landing page](landing-page.md) — complete public landing at `/`; all components in src/components/landing/; useGate() in lib/gate.tsx gates actions; curated content in lib/content.ts with showcase images in public/showcase/.
+- [Post-merge lib/db build](post-merge-db-build.md) — after any merge, lib/db must be built (tsc --build) before api-server TypeScript check passes; post-merge.sh includes this step.
+- [Dual @types/react conflict](dual-types-react.md) — mobile uses ~19.1 while buildos needs ^19.2; resolved via pnpm-workspace.yaml overrides pinning both to ^19.1.17.
