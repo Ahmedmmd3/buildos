@@ -1,12 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { setAuthTokenGetter, setBaseUrl } from "@workspace/api-client-react";
+import { setAuthTokenGetter, setBaseUrl, setUnauthorizedHandler } from "@workspace/api-client-react";
+import { router } from "expo-router";
 import React, {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
+import { Alert } from "react-native";
 
 const TOKEN_KEY = "buildos_token";
 const USER_KEY = "buildos_user";
@@ -38,6 +41,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const logoutRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      logoutRef.current().catch(() => {});
+      Alert.alert(
+        "Session expired",
+        "Your session has expired. Please sign in again.",
+        [{ text: "OK" }],
+      );
+      router.replace("/login");
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -90,6 +110,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.removeItem(USER_KEY),
     ]);
   }, []);
+
+  useEffect(() => {
+    logoutRef.current = logout;
+  }, [logout]);
 
   return (
     <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
