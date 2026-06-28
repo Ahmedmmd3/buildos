@@ -9,6 +9,8 @@ import {
   useGetProcurementByCategory,
   useListActivity,
   useListContracts,
+  useListOrders,
+  useListMaterials,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +28,9 @@ import {
   TrendingUp,
   FileText,
   ArrowUpRight,
+  TrendingDown,
+  ClipboardList,
+  BoxIcon,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -51,9 +56,228 @@ function contractStatusLabel(status: string, t: (k: any) => string) {
   return map[status] ?? status;
 }
 
+/* ─── Supplier Dashboard ─── */
+function SupplierDashboard() {
+  const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const { data: allOrders = [], isLoading: ordersLoading } = useListOrders();
+  const { data: allMaterials = [], isLoading: materialsLoading } = useListMaterials();
+
+  const myName = user?.name ?? "";
+
+  // My products listed in the store
+  const myProducts = allMaterials.filter(
+    (m) => m.supplierName?.toLowerCase() === myName.toLowerCase()
+  );
+
+  // My orders: orders where supplierName matches my name
+  const myOrders = allOrders.filter(
+    (o) => o.supplierName?.toLowerCase() === myName.toLowerCase()
+  );
+
+  // Revenue = delivered/completed orders
+  const completedOrders = myOrders.filter((o) => o.status === "delivered");
+  const totalRevenue = completedOrders.reduce((s, o) => s + (o.total ?? 0), 0);
+
+  // Expenses / pending = open/processing orders I need to fulfill
+  const pendingOrders = myOrders.filter((o) => o.status !== "delivered");
+  const pendingValue = pendingOrders.reduce((s, o) => s + (o.total ?? 0), 0);
+
+  const isLoading = ordersLoading || materialsLoading;
+
+  if (isLoading) {
+    return <div className="p-8 text-center text-muted-foreground">{t("loading")}</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">{t("dashboard")}</h1>
+
+      {/* KPI row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("totalSalesRevenue")}</CardTitle>
+            <TrendingUp className="w-4 h-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-primary">{formatCurrency(totalRevenue, lang)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{t("supplierRevenueDesc")}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("pendingOrdersValue")}</CardTitle>
+            <TrendingDown className="w-4 h-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(pendingValue, lang)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{t("supplierExpensesDesc")}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t("myProductsCount")}</CardTitle>
+            <BoxIcon className="w-4 h-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{myProducts.length}</div>
+            <p className="text-xs text-muted-foreground mt-1">{t("myProducts")}</p>
+          </CardContent>
+        </Card>
+
+        <Link href="/app/orders">
+          <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">{t("completedSales")}</CardTitle>
+              <ClipboardList className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{completedOrders.length}</div>
+              <p className="text-xs text-muted-foreground mt-1">{t("allOrders")}</p>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Two panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* الإيرادات — Completed/Delivered Orders */}
+        <Card className="flex flex-col">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                {t("supplierRevenue")}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("supplierRevenueDesc")}</p>
+            </div>
+            <Badge variant="secondary" className="text-xs">{completedOrders.length}</Badge>
+          </CardHeader>
+          <CardContent className="flex-1">
+            {completedOrders.length ? (
+              <div className="space-y-2">
+                {completedOrders.map((o) => (
+                  <div key={o.id} className="flex items-center justify-between gap-2 py-2.5 border-b border-border last:border-0">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm font-mono">{o.reference}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {o.type === "rfq" ? "RFQ" : "PO"} · {new Date(o.createdAt).toLocaleDateString(lang === "ar" ? "ar-SA" : "en-SA", { month: "short", day: "numeric" })}
+                      </p>
+                    </div>
+                    <div className="text-end shrink-0">
+                      <p className="font-bold text-sm text-primary">{o.total > 0 ? formatCurrency(o.total, lang) : "—"}</p>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{statusLabel(o.status, lang)}</Badge>
+                    </div>
+                  </div>
+                ))}
+                <div className="flex justify-between items-center pt-3 border-t border-border mt-1">
+                  <span className="text-sm text-muted-foreground font-medium">{t("grandTotal")}</span>
+                  <span className="font-bold text-primary">{formatCurrency(totalRevenue, lang)}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground text-sm">
+                <TrendingUp className="w-10 h-10 mb-3 opacity-20" />
+                {t("noCompletedSales")}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* النفقات — Pending Orders to Fulfill */}
+        <Card className="flex flex-col">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingDown className="w-4 h-4 text-muted-foreground" />
+                {t("supplierExpenses")}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("supplierExpensesDesc")}</p>
+            </div>
+            <Badge variant={pendingOrders.length ? "destructive" : "secondary"} className="text-xs">
+              {pendingOrders.length}
+            </Badge>
+          </CardHeader>
+          <CardContent className="flex-1">
+            {pendingOrders.length ? (
+              <div className="space-y-2">
+                {pendingOrders.map((o) => (
+                  <div key={o.id} className="flex items-center justify-between gap-2 py-2.5 border-b border-border last:border-0">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm font-mono">{o.reference}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {o.type === "rfq" ? "RFQ" : "PO"} · {new Date(o.createdAt).toLocaleDateString(lang === "ar" ? "ar-SA" : "en-SA", { month: "short", day: "numeric" })}
+                      </p>
+                    </div>
+                    <div className="text-end shrink-0">
+                      <p className="font-bold text-sm">{o.total > 0 ? formatCurrency(o.total, lang) : t("quoteOnRequest")}</p>
+                      <Badge variant={statusVariant(o.status)} className="text-[10px] px-1.5 py-0">{statusLabel(o.status, lang)}</Badge>
+                    </div>
+                  </div>
+                ))}
+                <div className="flex justify-between items-center pt-3 border-t border-border mt-1">
+                  <span className="text-sm text-muted-foreground font-medium">{t("grandTotal")}</span>
+                  <span className="font-bold">{formatCurrency(pendingValue, lang)}</span>
+                </div>
+                <Link href="/app/orders">
+                  <Button variant="outline" size="sm" className="w-full mt-2 gap-1.5">
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    {t("fulfillOrders")}
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground text-sm">
+                <ClipboardList className="w-10 h-10 mb-3 opacity-20" />
+                {t("noPendingOrders")}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* My Products (inventory) */}
+      {myProducts.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <BoxIcon className="w-4 h-4 text-primary" />
+              {t("myProducts")}
+            </CardTitle>
+            <Link href="/app/store">
+              <Button variant="ghost" size="sm" className="gap-1 text-xs text-muted-foreground hover:text-foreground">
+                {t("store")}
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {myProducts.slice(0, 8).map((m) => (
+                <div key={m.id} className="rounded-lg border border-border p-3 bg-muted/30 space-y-1">
+                  <p className="font-medium text-sm leading-snug truncate">{lang === "ar" ? m.nameAr : m.nameEn}</p>
+                  <p className="text-xs text-muted-foreground">{categoryLabel(m.category, lang)}</p>
+                  <p className="text-sm font-bold text-primary">{formatCurrency(m.price, lang)}<span className="text-[10px] font-normal text-muted-foreground"> /{m.unit}</span></p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { t, lang } = useI18n();
   const { role } = useAuth();
+
+  if (role === "supplier") return <SupplierDashboard />;
+
   const isClient = role === "client";
   const isEngineer = role === "engineer";
   const isContractor = role === "contractor";

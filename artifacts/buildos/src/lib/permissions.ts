@@ -28,7 +28,7 @@ export const ROLE_ACCESS: Record<Exclude<Role, null>, AppRoute[]> = {
   client: ["/app", "/app/projects", "/app/services", "/app/store", "/app/contracts", "/app/invoices"],
   engineer: ["/app", "/app/projects", "/app/services", "/app/contracts", "/app/blueprints"],
   contractor: ["/app", "/app/projects", "/app/store", "/app/orders", "/app/blueprints"],
-  supplier: ["/app", "/app/store", "/app/orders", "/app/suppliers"],
+  supplier: ["/app", "/app/store", "/app/orders"],
 };
 
 export function canAccess(role: Role, route: AppRoute): boolean {
