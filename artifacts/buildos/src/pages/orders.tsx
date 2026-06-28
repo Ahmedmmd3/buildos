@@ -1,18 +1,23 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
-import { useListOrders } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
+import { useListOrders, useUpdateOrder } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
-import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText } from "lucide-react";
+import type { Language } from "@/lib/i18n";
+import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText, RefreshCw } from "lucide-react";
 
 interface OrderItem {
   id: number;
@@ -158,7 +163,49 @@ function printInvoice(order: Order, items: OrderItem[], lang: string) {
   if (win) { win.document.write(html); win.document.close(); }
 }
 
-function OrderItemsPanel({ order, lang, t }: { order: Order; lang: string; t: (k: string) => string }) {
+/* ── Status options the supplier can set ── */
+const SUPPLIER_STATUSES = ["processing", "shipped", "delivered", "cancelled"] as const;
+
+function StatusChanger({ order, lang, t }: { order: Order; lang: Language; t: (k: string) => string }) {
+  const queryClient = useQueryClient();
+  const { mutate, isPending } = useUpdateOrder({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["listOrders"] });
+      },
+    },
+  });
+  const [localStatus, setLocalStatus] = useState(order.status);
+
+  const handleChange = (newStatus: string) => {
+    setLocalStatus(newStatus);
+    mutate({ id: order.id, data: { status: newStatus } });
+  };
+
+  return (
+    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
+      <RefreshCw className="w-4 h-4 text-muted-foreground shrink-0" />
+      <span className="text-sm font-medium">{t("changeStatus")}</span>
+      <Select value={localStatus} onValueChange={handleChange} disabled={isPending}>
+        <SelectTrigger className="w-44 h-8 text-sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {SUPPLIER_STATUSES.map((s) => (
+            <SelectItem key={s} value={s}>
+              <span className="flex items-center gap-2">
+                {statusLabel(s, lang)}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {isPending && <span className="text-xs text-muted-foreground">{t("saving")}</span>}
+    </div>
+  );
+}
+
+function OrderItemsPanel({ order, lang, t, isSupplier }: { order: Order; lang: Language; t: (k: string) => string; isSupplier: boolean }) {
   const { data: items = [], isLoading } = useQuery<OrderItem[]>({
     queryKey: ["order-items", order.id],
     queryFn: async () => {
@@ -250,6 +297,9 @@ function OrderItemsPanel({ order, lang, t }: { order: Order; lang: string; t: (k
           {t("printInvoice")}
         </Button>
       </div>
+
+      {/* Supplier: change order status */}
+      {isSupplier && <StatusChanger order={order} lang={lang} t={t} />}
     </div>
   );
 }
@@ -257,6 +307,8 @@ function OrderItemsPanel({ order, lang, t }: { order: Order; lang: string; t: (k
 
 function AllOrdersTable() {
   const { t, lang } = useI18n();
+  const { role } = useAuth();
+  const isSupplier = role === "supplier";
   const { data: orders = [], isLoading } = useListOrders();
   const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -269,23 +321,23 @@ function AllOrdersTable() {
 
   return (
     <Card>
-      <CardContent className="p-0">
+      <CardContent className="p-0 overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-8" />
-              <TableHead>{t("reference")}</TableHead>
-              <TableHead>{t("type")}</TableHead>
-              <TableHead>{t("compareSupplier")}</TableHead>
-              <TableHead>{t("compareItems")}</TableHead>
-              <TableHead>{t("comparePrice")}</TableHead>
-              <TableHead>{t("compareStatus")}</TableHead>
+            <TableRow className="bg-muted/40">
+              <TableHead className="w-10" />
+              <TableHead className="font-semibold">{t("reference")}</TableHead>
+              <TableHead className="font-semibold w-20">{t("type")}</TableHead>
+              <TableHead className="font-semibold">{t("compareSupplier")}</TableHead>
+              <TableHead className="font-semibold w-24 text-center">{t("compareItems")}</TableHead>
+              <TableHead className="font-semibold w-36">{t("comparePrice")}</TableHead>
+              <TableHead className="font-semibold w-36">{t("compareStatus")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8">{t("loading")}</TableCell>
+                <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">{t("loading")}</TableCell>
               </TableRow>
             ) : orders.length ? (
               orders.map((o) => {
@@ -294,48 +346,50 @@ function AllOrdersTable() {
                   <React.Fragment key={o.id}>
                     {/* Main row */}
                     <TableRow
-                      className="cursor-pointer hover:bg-muted/40 transition-colors"
+                      className="cursor-pointer hover:bg-muted/30 transition-colors"
                       onClick={() => toggle(o.id)}
                     >
-                      <TableCell className="pr-0">
+                      <TableCell className="w-10">
                         {isOpen
                           ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
                           : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                       </TableCell>
-                      <TableCell className="font-medium font-mono">{o.reference}</TableCell>
+                      <TableCell className="font-mono font-medium text-sm">{o.reference}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{o.type === "rfq" ? "RFQ" : "PO"}</Badge>
+                        <Badge variant="outline" className="font-mono text-xs">{o.type === "rfq" ? "RFQ" : "PO"}</Badge>
                       </TableCell>
-                      <TableCell>{o.supplierName}</TableCell>
-                      <TableCell>
-                        <span className="flex items-center gap-1">
+                      <TableCell className="text-sm">{o.supplierName}</TableCell>
+                      <TableCell className="text-center">
+                        <span className="inline-flex items-center gap-1 text-sm">
                           <Package className="w-3.5 h-3.5 text-muted-foreground" />
                           {o.itemsCount ?? 0}
                         </span>
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="text-sm font-medium">
                         {o.total > 0 ? formatCurrency(o.total, lang) : (
-                          <span className="text-muted-foreground text-sm">{t("quoteOnRequest")}</span>
+                          <span className="text-muted-foreground text-xs">{t("quoteOnRequest")}</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={statusVariant(o.status)}>{statusLabel(o.status, lang)}</Badge>
+                        <Badge variant={statusVariant(o.status)} className="text-xs whitespace-nowrap">
+                          {statusLabel(o.status, lang)}
+                        </Badge>
                       </TableCell>
                     </TableRow>
 
                     {/* Expanded detail + line items row */}
                     {isOpen && (
-                      <TableRow className="bg-muted/20 hover:bg-muted/20">
-                        <TableCell colSpan={7} className="py-0">
+                      <TableRow className="bg-muted/10 hover:bg-muted/10">
+                        <TableCell colSpan={7} className="py-0 border-b border-border">
                           <motion.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.22 }}
+                            transition={{ duration: 0.2 }}
                             className="overflow-hidden"
                           >
-                            <div className="py-5 px-3 space-y-5">
-                              {/* Header summary */}
+                            <div className="py-5 px-4 space-y-5">
+                              {/* Header summary cards */}
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 <div className="flex items-start gap-2">
                                   <Hash className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
@@ -367,8 +421,8 @@ function AllOrdersTable() {
                                 </div>
                               </div>
 
-                              {/* Line items + totals + print */}
-                              <OrderItemsPanel order={o as Order} lang={lang} t={t} />
+                              {/* Line items + totals + print + status changer */}
+                              <OrderItemsPanel order={o as Order} lang={lang} t={t} isSupplier={isSupplier} />
                             </div>
                           </motion.div>
                         </TableCell>
@@ -379,7 +433,7 @@ function AllOrdersTable() {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">{t("noData")}</TableCell>
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-12">{t("noData")}</TableCell>
               </TableRow>
             )}
           </TableBody>
