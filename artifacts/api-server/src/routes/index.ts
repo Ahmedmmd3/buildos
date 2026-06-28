@@ -13,6 +13,7 @@ import contractsRouter from "./contracts";
 import invoicesRouter from "./invoices";
 import activityRouter from "./activity";
 import blueprintsRouter from "./blueprints";
+import usersRouter from "./users";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(contractsRouter);
 router.use(invoicesRouter);
 router.use(activityRouter);
 router.use(blueprintsRouter);
+router.use(usersRouter);
 
 export default router;

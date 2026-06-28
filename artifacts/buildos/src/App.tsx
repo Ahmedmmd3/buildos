@@ -21,6 +21,7 @@ import Suppliers from "@/pages/suppliers";
 import Contracts from "@/pages/contracts";
 import Invoices from "@/pages/invoices";
 import Blueprints from "@/pages/blueprints";
+import UsersPage from "@/pages/users";
 import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 
@@ -71,7 +72,10 @@ function Router() {
       <Route path="/app/blueprints">
         <ProtectedRoute component={Blueprints} route="/app/blueprints" />
       </Route>
-      
+      <Route path="/app/users">
+        <ProtectedRoute component={UsersPage} route="/app/users" />
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );

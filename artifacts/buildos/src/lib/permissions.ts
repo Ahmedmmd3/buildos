@@ -9,7 +9,8 @@ export type AppRoute =
   | "/app/suppliers"
   | "/app/contracts"
   | "/app/invoices"
-  | "/app/blueprints";
+  | "/app/blueprints"
+  | "/app/users";
 
 const ALL_ROUTES: AppRoute[] = [
   "/app",
@@ -21,6 +22,7 @@ const ALL_ROUTES: AppRoute[] = [
   "/app/contracts",
   "/app/invoices",
   "/app/blueprints",
+  "/app/users",
 ];
 
 export const ROLE_ACCESS: Record<Exclude<Role, null>, AppRoute[]> = {
