@@ -77,7 +77,7 @@ export default function Projects() {
   const { toast } = useToast();
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const isRtl = dir === "rtl";
-  const canMove = role !== "client";
+  const canMove = role === "engineer" || role === "admin";
   const canEdit = role === "engineer" || role === "admin";
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
