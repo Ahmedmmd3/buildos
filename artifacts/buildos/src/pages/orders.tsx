@@ -486,7 +486,12 @@ function AllOrdersTable() {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-12">{t("noData")}</TableCell>
+                <TableCell colSpan={7} className="py-16">
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                    <FileText className="w-10 h-10 opacity-30" />
+                    <p className="text-sm">{t("noOrdersFound")}</p>
+                  </div>
+                </TableCell>
               </TableRow>
             )}
           </TableBody>
