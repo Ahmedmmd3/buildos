@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { PublicHeader } from "@/components/landing/PublicHeader";
 import { Hero } from "@/components/landing/Hero";
 import { ServicesSection } from "@/components/landing/ServicesSection";
+import { MidSection } from "@/components/landing/MidSection";
 import { StorePreviewSection } from "@/components/landing/StorePreviewSection";
 import { VisualizerSection } from "@/components/landing/VisualizerSection";
 import { ProjectsShowcaseSection } from "@/components/landing/ProjectsShowcaseSection";
@@ -16,10 +17,10 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Fixed left sidebar — w-60 on xl+ */}
+      {/* Fixed left/right sidebar (direction-aware) */}
       <PublicHeader sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-      {/* Main scrollable area — offset by sidebar on xl+ */}
+      {/* Main scrollable area — offset by sidebar width on xl+ */}
       <div className="flex-1 xl:ms-60 min-w-0 flex flex-col">
         {/* Mobile top bar spacer */}
         <div className="h-14 xl:h-0 shrink-0" />
@@ -27,6 +28,9 @@ export default function Landing() {
         <main className="flex-1">
           <Hero />
           <ServicesSection />
+          {/* 3-column mid section: AI Visualizer teaser | Store categories | Calculator */}
+          <MidSection />
+          {/* Full-width detailed sections below */}
           <StorePreviewSection />
           <VisualizerSection />
           <ProjectsShowcaseSection />
