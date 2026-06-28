@@ -118,7 +118,8 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Charts row */}
+      {/* Charts row — hidden for engineer (financial data) */}
+      {!isEngineer && (
       <div className={`grid grid-cols-1 gap-6 ${!isClient ? "lg:grid-cols-2" : ""}`}>
         <Card>
           <CardHeader>
@@ -180,6 +181,7 @@ export default function Dashboard() {
           </Card>
         )}
       </div>
+      )}
 
       {/* Bottom row: contracts + project status + activity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
