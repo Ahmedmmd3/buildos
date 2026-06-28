@@ -293,14 +293,14 @@ export default function Dashboard() {
   }
 
   const allStats = [
-    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   href: "/app/projects", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
-    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: false },
-    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: true  },
-    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      href: "/app/services", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
-    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,href: "/app/orders",   clientVisible: false, engineerVisible: true,  contractorVisible: true  },
-    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       href: "/app/suppliers",clientVisible: false, engineerVisible: true,  contractorVisible: false },
-    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     href: "/app/store",    clientVisible: false, engineerVisible: true,  contractorVisible: true  },
-    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  href: null,            clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
+    { title: t("activeProjects"),  value: summary?.activeProjects ?? 0,                              icon: Briefcase,   iconColor: "text-blue-400",    iconBg: "bg-blue-500/10 border-blue-500/20",    href: "/app/projects", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
+    { title: t("totalRevenue"),    value: formatCurrency(summary?.totalRevenue ?? 0, lang),           icon: DollarSign,  iconColor: "text-emerald-400", iconBg: "bg-emerald-500/10 border-emerald-500/20", href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: false },
+    { title: t("totalSpend"),      value: formatCurrency(summary?.totalSpend ?? 0, lang),             icon: Activity,    iconColor: "text-orange-400",  iconBg: "bg-orange-500/10 border-orange-500/20",  href: null,            clientVisible: true,  engineerVisible: false, contractorVisible: true  },
+    { title: t("pendingRequests"), value: summary?.pendingServiceRequests ?? 0,                       icon: Wrench,      iconColor: "text-yellow-400",  iconBg: "bg-yellow-500/10 border-yellow-500/20",  href: "/app/services", clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
+    { title: t("openOrders"),      value: summary?.openOrders ?? 0,                                   icon: ShoppingCart,iconColor: "text-primary",     iconBg: "bg-primary/10 border-primary/20",        href: "/app/orders",   clientVisible: false, engineerVisible: true,  contractorVisible: true  },
+    { title: t("suppliersCount"),  value: summary?.suppliersCount ?? 0,                               icon: Users,       iconColor: "text-violet-400",  iconBg: "bg-violet-500/10 border-violet-500/20",  href: "/app/suppliers",clientVisible: false, engineerVisible: true,  contractorVisible: false },
+    { title: t("materialsCount"),  value: summary?.materialsCount ?? 0,                               icon: Package,     iconColor: "text-cyan-400",    iconBg: "bg-cyan-500/10 border-cyan-500/20",      href: "/app/store",    clientVisible: false, engineerVisible: true,  contractorVisible: true  },
+    { title: t("completionRate"),  value: `${summary?.completionRate ?? 0}%`,                         icon: TrendingUp,  iconColor: "text-emerald-400", iconBg: "bg-emerald-500/10 border-emerald-500/20", href: null,            clientVisible: true,  engineerVisible: true,  contractorVisible: true  },
   ];
   const stats = isClient     ? allStats.filter((s) => s.clientVisible)
               : isEngineer   ? allStats.filter((s) => s.engineerVisible)
@@ -326,15 +326,17 @@ export default function Dashboard() {
         {stats.map((stat, i) => {
           const Icon = stat.icon;
           const inner = (
-            <Card key={i} className={stat.href ? "hover:border-primary/50 transition-colors cursor-pointer" : ""}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <Card key={i} className={stat.href ? "hover:border-primary/40 transition-colors cursor-pointer group" : ""}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {stat.title}
                 </CardTitle>
-                <Icon className="w-4 h-4 text-muted-foreground" />
+                <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${stat.iconBg}`}>
+                  <Icon className={`w-4 h-4 ${stat.iconColor}`} />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+                <div className="text-2xl font-bold tabular-nums">{stat.value}</div>
               </CardContent>
             </Card>
           );

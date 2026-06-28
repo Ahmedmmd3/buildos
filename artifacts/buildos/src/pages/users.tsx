@@ -44,13 +44,13 @@ const roleVariant: Record<string, "default" | "secondary" | "outline" | "destruc
 
 function roleColor(role: string) {
   const map: Record<string, string> = {
-    admin: "bg-primary/10 text-primary border-primary/20",
-    client: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    engineer: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
-    contractor: "bg-orange-500/10 text-orange-700 border-orange-500/20",
-    supplier: "bg-violet-500/10 text-violet-700 border-violet-500/20",
+    admin:      "bg-primary/15 text-primary border-primary/25",
+    client:     "bg-blue-500/15 text-blue-400 border-blue-500/25",
+    engineer:   "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
+    contractor: "bg-orange-400/15 text-orange-300 border-orange-400/25",
+    supplier:   "bg-violet-500/15 text-violet-400 border-violet-500/25",
   };
-  return map[role] ?? "bg-muted text-muted-foreground";
+  return map[role] ?? "bg-muted text-muted-foreground border-border";
 }
 
 export default function UsersPage() {
