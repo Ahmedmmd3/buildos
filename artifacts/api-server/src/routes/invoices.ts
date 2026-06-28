@@ -9,8 +9,11 @@ const router: IRouter = Router();
 
 const INVOICE_ROLES = ["admin", "client"] as const;
 
-router.get("/invoices", async (_req, res) => {
-  const rows = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+router.get("/invoices", requireAuth, async (req, res) => {
+  let rows = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+  if (req.user?.role === "client") {
+    rows = rows.filter((r) => r.clientName === req.user!.name);
+  }
   res.json(rows);
 });
 

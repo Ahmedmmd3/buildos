@@ -12,7 +12,7 @@ const router: IRouter = Router();
 
 const SERVICE_ROLES = ["admin", "client", "engineer"] as const;
 
-router.get("/services", async (req, res) => {
+router.get("/services", requireAuth, async (req, res) => {
   const params = ListServiceRequestsQueryParams.parse(req.query);
   let rows = await db
     .select()
@@ -20,6 +20,9 @@ router.get("/services", async (req, res) => {
     .orderBy(desc(serviceRequests.createdAt));
   if (params.status) {
     rows = rows.filter((r) => r.status === params.status);
+  }
+  if (req.user?.role === "client") {
+    rows = rows.filter((r) => r.clientName === req.user!.name);
   }
   res.json(rows);
 });

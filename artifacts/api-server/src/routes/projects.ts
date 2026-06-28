@@ -12,11 +12,14 @@ const router: IRouter = Router();
 
 const PROJECT_ROLES = ["admin", "client", "engineer", "contractor"] as const;
 
-router.get("/projects", async (req, res) => {
+router.get("/projects", requireAuth, async (req, res) => {
   const params = ListProjectsQueryParams.parse(req.query);
   let rows = await db.select().from(projects).orderBy(desc(projects.createdAt));
   if (params.status) {
     rows = rows.filter((r) => r.status === params.status);
+  }
+  if (req.user?.role === "client") {
+    rows = rows.filter((r) => r.clientName === req.user!.name);
   }
   res.json(rows);
 });

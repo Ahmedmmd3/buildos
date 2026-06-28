@@ -384,7 +384,7 @@ const translations = {
     brandName: "بيلد أو إس",
     
     // Nav
-    dashboard: "لوحة القيادة",
+    dashboard: "لوحة التحكم",
     projects: "المشاريع",
     services: "الخدمات",
     store: "المتجر",

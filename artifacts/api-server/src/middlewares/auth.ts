@@ -24,6 +24,7 @@ export type AppRole =
 export interface SessionPayload {
   id: number;
   role: AppRole;
+  name: string;
   exp: number;
 }
 
@@ -102,7 +103,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   // take effect immediately (no waiting for the token to expire).
   try {
     const [user] = await db
-      .select({ id: users.id, role: users.role })
+      .select({ id: users.id, role: users.role, name: users.name })
       .from(users)
       .where(eq(users.id, payload.id));
 
@@ -112,7 +113,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return;
     }
 
-    req.user = { id: user.id, role: user.role as AppRole, exp: payload.exp };
+    req.user = { id: user.id, role: user.role as AppRole, name: user.name, exp: payload.exp };
     next();
   } catch (err) {
     next(err);

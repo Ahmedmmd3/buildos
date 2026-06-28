@@ -9,11 +9,14 @@ const router: IRouter = Router();
 
 const CONTRACT_ROLES = ["admin", "client", "engineer"] as const;
 
-router.get("/contracts", async (_req, res) => {
-  const rows = await db
+router.get("/contracts", requireAuth, async (req, res) => {
+  let rows = await db
     .select()
     .from(contracts)
     .orderBy(desc(contracts.createdAt));
+  if (req.user?.role === "client") {
+    rows = rows.filter((r) => r.party === req.user!.name);
+  }
   res.json(rows);
 });
 
