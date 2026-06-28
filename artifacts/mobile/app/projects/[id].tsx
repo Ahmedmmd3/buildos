@@ -5,16 +5,21 @@ import {
   useUpdateProject,
   useUpdateTask,
 } from "@workspace/api-client-react";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
   PanResponder,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -229,13 +234,237 @@ function PendingSyncBanner({
   );
 }
 
+interface EvidenceModalProps {
+  visible: boolean;
+  taskTitle: string;
+  onSubmit: (note: string, photoUri: string | null) => void;
+  onSkip: () => void;
+  onClose: () => void;
+  colors: ReturnType<typeof useColors>;
+  t: (key: string) => string;
+  isUploading: boolean;
+}
+
+function EvidenceModal({
+  visible,
+  taskTitle,
+  onSubmit,
+  onSkip,
+  onClose,
+  colors,
+  t,
+  isUploading,
+}: EvidenceModalProps) {
+  const [note, setNote] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+
+  const handlePickPhoto = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      const cam = await ImagePicker.requestCameraPermissionsAsync();
+      if (!cam.granted) return;
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.7,
+        allowsEditing: true,
+        aspect: [4, 3],
+      });
+      if (!result.canceled && result.assets.length > 0) {
+        setPhotoUri(result.assets[0].uri);
+      }
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsEditing: true,
+      aspect: [4, 3],
+    });
+    if (!result.canceled && result.assets.length > 0) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const handleSubmit = () => {
+    onSubmit(note, photoUri);
+  };
+
+  const handleClose = () => {
+    setNote("");
+    setPhotoUri(null);
+    onClose();
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Pressable
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }}
+          onPress={handleClose}
+        />
+        <View style={{
+          backgroundColor: colors.card,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          padding: 24,
+          paddingBottom: Platform.OS === "ios" ? 40 : 24,
+          gap: 16,
+        }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.foreground }}>
+                {t("evidenceTitle")}
+              </Text>
+              <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                {taskTitle}
+              </Text>
+            </View>
+            <Pressable onPress={handleClose} style={{ padding: 4 }}>
+              <Feather name="x" size={20} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+
+          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
+            {t("evidenceSubtitle")}
+          </Text>
+
+          <View>
+            <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.mutedForeground, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>
+              {t("evidenceNote")}
+            </Text>
+            <TextInput
+              style={{
+                backgroundColor: colors.background,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 12,
+                fontSize: 14,
+                fontFamily: "Inter_400Regular",
+                color: colors.foreground,
+                minHeight: 80,
+                textAlignVertical: "top",
+              }}
+              placeholder={t("evidenceNotePlaceholder")}
+              placeholderTextColor={colors.mutedForeground}
+              value={note}
+              onChangeText={setNote}
+              multiline
+              maxLength={500}
+            />
+          </View>
+
+          <Pressable
+            onPress={handlePickPhoto}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              backgroundColor: colors.background,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: photoUri ? colors.primary : colors.border,
+              padding: 12,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            {photoUri ? (
+              <>
+                <Image
+                  source={{ uri: photoUri }}
+                  style={{ width: 48, height: 48, borderRadius: 8 }}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.primary }}>
+                    {t("photoAdded")}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
+                    {t("changePhoto")}
+                  </Text>
+                </View>
+                <Feather name="check-circle" size={18} color={colors.primary} />
+              </>
+            ) : (
+              <>
+                <View style={{
+                  width: 40, height: 40, borderRadius: 8,
+                  backgroundColor: colors.muted,
+                  alignItems: "center", justifyContent: "center",
+                }}>
+                  <Feather name="camera" size={18} color={colors.mutedForeground} />
+                </View>
+                <Text style={{ fontSize: 14, fontFamily: "Inter_500Medium", color: colors.foreground, flex: 1 }}>
+                  {t("addPhoto")}
+                </Text>
+                <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+              </>
+            )}
+          </Pressable>
+
+          <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
+            <Pressable
+              onPress={onSkip}
+              disabled={isUploading}
+              style={({ pressed }) => ({
+                flex: 1,
+                paddingVertical: 14,
+                borderRadius: 12,
+                alignItems: "center",
+                backgroundColor: colors.muted,
+                opacity: pressed || isUploading ? 0.7 : 1,
+              })}
+            >
+              <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: colors.mutedForeground }}>
+                {t("skipEvidence")}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleSubmit}
+              disabled={isUploading}
+              style={({ pressed }) => ({
+                flex: 2,
+                paddingVertical: 14,
+                borderRadius: 12,
+                alignItems: "center",
+                backgroundColor: colors.primary,
+                opacity: pressed || isUploading ? 0.7 : 1,
+                flexDirection: "row",
+                justifyContent: "center",
+                gap: 8,
+              })}
+            >
+              {isUploading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Feather name="check" size={16} color="#fff" />
+              )}
+              <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" }}>
+                {isUploading ? t("uploading") : t("submitEvidence")}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const projectId = Number(id);
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, language } = useI18n();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   const canEdit = user?.role === "engineer" || user?.role === "admin" || user?.role === "contractor";
 
@@ -247,7 +476,13 @@ export default function ProjectDetailScreen() {
   const saveProgressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [localTaskStatuses, setLocalTaskStatuses] = useState<Record<number, string>>({});
+  const [localTaskNotes, setLocalTaskNotes] = useState<Record<number, string>>({});
+  const [localTaskPhotos, setLocalTaskPhotos] = useState<Record<number, string>>({});
   const [taskSaving, setTaskSaving] = useState<Record<number, boolean>>({});
+
+  const [evidenceModal, setEvidenceModal] = useState<{ taskId: number; currentStatus: string; title: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(false);
 
   const { mutateAsync: patchProject } = useUpdateProject();
   const { mutateAsync: patchTask } = useUpdateTask();
@@ -318,7 +553,7 @@ export default function ProjectDetailScreen() {
     },
     taskItem: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
       paddingVertical: 12,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
@@ -328,7 +563,6 @@ export default function ProjectDetailScreen() {
       fontSize: 14,
       fontFamily: "Inter_500Medium",
       color: colors.foreground,
-      flex: 1,
     },
     loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   });
@@ -364,7 +598,7 @@ export default function ProjectDetailScreen() {
       try {
         await patchProject({ id: projectId, data: { progress: newVal } });
       } catch {
-        // Queue for offline retry — keep the optimistic value shown to user
+        // Keep optimistic value shown; queue for offline retry
         enqueue({
           key: `progress:${projectId}`,
           type: "progress",
@@ -378,19 +612,93 @@ export default function ProjectDetailScreen() {
     }, 600);
   }
 
-  async function handleTaskToggle(taskId: number, currentStatus: string) {
+  async function uploadPhoto(uri: string): Promise<string> {
+    const base = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+    const filename = uri.split("/").pop() ?? "photo.jpg";
+    const contentType = "image/jpeg";
+
+    const urlRes = await fetch(`${base}/api/storage/uploads/request-url`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ name: filename, size: 0, contentType }),
+    });
+    if (!urlRes.ok) throw new Error("Failed to request upload URL");
+
+    const { uploadURL, objectPath } = (await urlRes.json()) as { uploadURL: string; objectPath: string };
+
+    const blob = await fetch(uri).then((r) => r.blob());
+    const uploadRes = await fetch(uploadURL, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body: blob,
+    });
+    if (!uploadRes.ok) throw new Error("Failed to upload photo");
+
+    return `${base}/api/storage${objectPath}`;
+  }
+
+  function handleTaskTap(taskId: number, currentStatus: string, title: string) {
     const next = nextStatus(currentStatus);
+    if (next === "done") {
+      setUploadError(false);
+      setEvidenceModal({ taskId, currentStatus, title });
+    } else {
+      void applyTaskUpdate(taskId, currentStatus, next, "", null);
+    }
+  }
+
+  async function applyTaskUpdate(
+    taskId: number,
+    currentStatus: string,
+    next: string,
+    note: string,
+    photoUri: string | null,
+  ) {
     setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: next }));
     setTaskSaving((prev) => ({ ...prev, [taskId]: true }));
+    setUploadError(false);
+
+    let photoUrl: string | null = null;
+    if (photoUri) {
+      setUploading(true);
+      try {
+        photoUrl = await uploadPhoto(photoUri);
+      } catch {
+        setUploading(false);
+        setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
+        setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: currentStatus }));
+        setUploadError(true);
+        return;
+      }
+      setUploading(false);
+    }
+
+    if (note) setLocalTaskNotes((prev) => ({ ...prev, [taskId]: note }));
+    if (photoUrl) setLocalTaskPhotos((prev) => ({ ...prev, [taskId]: photoUrl! }));
+
     try {
-      await patchTask({ id: taskId, data: { status: next } });
+      await patchTask({
+        id: taskId,
+        data: {
+          status: next,
+          ...(note ? { note } : {}),
+          ...(photoUrl ? { photoUrl } : {}),
+        },
+      });
     } catch {
-      // Keep optimistic status and queue for retry when online
+      // Keep optimistic status shown; queue for offline retry with all evidence fields
       enqueue({
         key: `task:${taskId}`,
         type: "task",
         resourceId: taskId,
-        data: { status: next },
+        data: {
+          status: next,
+          ...(note ? { note } : {}),
+          ...(photoUrl ? { photoUrl } : {}),
+        },
         timestamp: Date.now(),
       });
     } finally {
@@ -401,138 +709,211 @@ export default function ProjectDetailScreen() {
   const tasks = tasksData ?? [];
 
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
-    >
-      <View style={styles.headerBar}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Feather name="arrow-left" size={18} color={colors.foreground} />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>{name}</Text>
-        <StatusBadge status={project.status} colors={colors} />
-      </View>
+    <>
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      >
+        <View style={styles.headerBar}>
+          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+            <Feather name="arrow-left" size={18} color={colors.foreground} />
+          </Pressable>
+          <Text style={styles.headerTitle} numberOfLines={1}>{name}</Text>
+          <StatusBadge status={project.status} colors={colors} />
+        </View>
 
-      <PendingSyncBanner count={pendingCount} isSyncing={isSyncing} colors={colors} />
+        <PendingSyncBanner count={pendingCount} isSyncing={isSyncing} colors={colors} />
 
-      <View style={styles.content}>
-        <View style={styles.card}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("progress")}</Text>
-            {progressSaving && (
-              <ActivityIndicator size="small" color={colors.primary} />
-            )}
-          </View>
-
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <Text style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>
-              {displayProgress}%
-            </Text>
-          </View>
-
-          {canEdit ? (
-            <>
-              <ProgressSlider
-                value={displayProgress}
-                onChange={handleProgressChange}
-                colors={colors}
-              />
-              <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 6 }}>
-                {t("dragToUpdate")}
-              </Text>
-            </>
-          ) : (
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${displayProgress}%` }]} />
+        <View style={styles.content}>
+          <View style={styles.card}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("progress")}</Text>
+              {progressSaving && (
+                <ActivityIndicator size="small" color={colors.primary} />
+              )}
             </View>
-          )}
-        </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Details</Text>
-          {project.clientName ? (
-            <InfoRow icon="user" label={t("client")} value={project.clientName} colors={colors} />
-          ) : null}
-          {project.location ? (
-            <InfoRow icon="map-pin" label={t("location")} value={project.location} colors={colors} />
-          ) : null}
-          {project.startDate ? (
-            <InfoRow icon="calendar" label={t("startDate")} value={new Date(project.startDate).toLocaleDateString()} colors={colors} />
-          ) : null}
-          {project.endDate ? (
-            <InfoRow icon="calendar" label={t("endDate")} value={new Date(project.endDate).toLocaleDateString()} colors={colors} />
-          ) : null}
-          {project.budget != null ? (
-            <InfoRow icon="dollar-sign" label={t("budget")} value={`$${Number(project.budget).toLocaleString()}`} colors={colors} />
-          ) : null}
-          {project.spent != null ? (
-            <InfoRow icon="trending-up" label={t("spent")} value={`$${Number(project.spent).toLocaleString()}`} colors={colors} />
-          ) : null}
-          {project.riskLevel ? (
-            <InfoRow icon="alert-triangle" label={t("riskLevel")} value={project.riskLevel} colors={colors} />
-          ) : null}
-        </View>
-
-        <View style={styles.card}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("tasks")}</Text>
-            {canEdit && (
-              <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
-                {t("tapToToggle")}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+              <Text style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>
+                {displayProgress}%
               </Text>
+            </View>
+
+            {canEdit ? (
+              <>
+                <ProgressSlider
+                  value={displayProgress}
+                  onChange={handleProgressChange}
+                  colors={colors}
+                />
+                <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 6 }}>
+                  {t("dragToUpdate")}
+                </Text>
+              </>
+            ) : (
+              <View style={styles.progressBar}>
+                <View style={[styles.progressFill, { width: `${displayProgress}%` }]} />
+              </View>
             )}
           </View>
 
-          {tasksLoading ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : tasks.length > 0 ? (
-            tasks.map((task) => {
-              const taskTitle = language === "ar" && task.titleAr ? task.titleAr : task.titleEn;
-              const effectiveStatus = localTaskStatuses[task.id] ?? task.status;
-              const isSaving = taskSaving[task.id] ?? false;
-              const isPending = !isSaving && pendingCount > 0;
-              const iconName = taskStatusIcon(effectiveStatus);
-              const iconColor =
-                effectiveStatus === "done" || effectiveStatus === "completed"
-                  ? colors.success
-                  : effectiveStatus === "in-progress" || effectiveStatus === "in_progress"
-                  ? colors.warning
-                  : colors.mutedForeground;
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Details</Text>
+            {project.clientName ? (
+              <InfoRow icon="user" label={t("client")} value={project.clientName} colors={colors} />
+            ) : null}
+            {project.location ? (
+              <InfoRow icon="map-pin" label={t("location")} value={project.location} colors={colors} />
+            ) : null}
+            {project.startDate ? (
+              <InfoRow icon="calendar" label={t("startDate")} value={new Date(project.startDate).toLocaleDateString()} colors={colors} />
+            ) : null}
+            {project.endDate ? (
+              <InfoRow icon="calendar" label={t("endDate")} value={new Date(project.endDate).toLocaleDateString()} colors={colors} />
+            ) : null}
+            {project.budget != null ? (
+              <InfoRow icon="dollar-sign" label={t("budget")} value={`$${Number(project.budget).toLocaleString()}`} colors={colors} />
+            ) : null}
+            {project.spent != null ? (
+              <InfoRow icon="trending-up" label={t("spent")} value={`$${Number(project.spent).toLocaleString()}`} colors={colors} />
+            ) : null}
+            {project.riskLevel ? (
+              <InfoRow icon="alert-triangle" label={t("riskLevel")} value={project.riskLevel} colors={colors} />
+            ) : null}
+          </View>
 
-              return (
-                <Pressable
-                  key={task.id}
-                  style={({ pressed }) => [
-                    styles.taskItem,
-                    canEdit && pressed && { opacity: 0.6 },
-                  ]}
-                  onPress={canEdit ? () => handleTaskToggle(task.id, effectiveStatus) : undefined}
-                  disabled={!canEdit || isSaving}
-                >
-                  {isSaving ? (
-                    <ActivityIndicator size="small" color={colors.primary} style={{ width: 18, height: 18 }} />
-                  ) : (
-                    <Feather name={iconName as never} size={18} color={iconColor} />
-                  )}
-                  <Text style={styles.taskTitle} numberOfLines={2}>{taskTitle}</Text>
-                  <View style={{ gap: 4, alignItems: "flex-end" }}>
-                    {task.priority && <PriorityBadge priority={task.priority} colors={colors} />}
-                    {effectiveStatus && <StatusBadge status={effectiveStatus} colors={colors} />}
-                  </View>
+          <View style={styles.card}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("tasks")}</Text>
+              {canEdit && (
+                <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
+                  {t("tapToToggle")}
+                </Text>
+              )}
+            </View>
+
+            {uploadError && (
+              <View style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                backgroundColor: colors.destructive + "18",
+                borderRadius: 10,
+                padding: 10,
+                marginBottom: 12,
+              }}>
+                <Feather name="alert-circle" size={14} color={colors.destructive} />
+                <Text style={{ fontSize: 12, color: colors.destructive, fontFamily: "Inter_500Medium", flex: 1 }}>
+                  Photo upload failed. Task status was not changed — please try again.
+                </Text>
+                <Pressable onPress={() => setUploadError(false)}>
+                  <Feather name="x" size={14} color={colors.destructive} />
                 </Pressable>
-              );
-            })
-          ) : (
-            <View style={{ alignItems: "center", paddingVertical: 16 }}>
-              <Feather name="check-square" size={28} color={colors.mutedForeground} />
-              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 8, fontSize: 14 }}>
-                {t("noTasks")}
-              </Text>
-            </View>
-          )}
+              </View>
+            )}
+
+            {tasksLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : tasks.length > 0 ? (
+              tasks.map((task) => {
+                const taskTitle = language === "ar" && task.titleAr ? task.titleAr : task.titleEn;
+                const effectiveStatus = localTaskStatuses[task.id] ?? task.status;
+                const isSaving = taskSaving[task.id] ?? false;
+                const isPending = !isSaving && pendingCount > 0;
+                const iconName = taskStatusIcon(effectiveStatus);
+                const iconColor =
+                  effectiveStatus === "done" || effectiveStatus === "completed"
+                    ? colors.success
+                    : effectiveStatus === "in-progress" || effectiveStatus === "in_progress"
+                    ? colors.warning
+                    : colors.mutedForeground;
+
+                const displayNote = localTaskNotes[task.id] ?? task.note;
+                const displayPhoto = localTaskPhotos[task.id] ?? task.photoUrl;
+                const isDone = effectiveStatus === "done" || effectiveStatus === "completed";
+
+                return (
+                  <Pressable
+                    key={task.id}
+                    style={({ pressed }) => [
+                      styles.taskItem,
+                      canEdit && pressed && { opacity: 0.6 },
+                    ]}
+                    onPress={canEdit ? () => handleTaskTap(task.id, effectiveStatus, taskTitle) : undefined}
+                    disabled={!canEdit || isSaving}
+                  >
+                    <View style={{ paddingTop: 2 }}>
+                      {isSaving ? (
+                        <ActivityIndicator size="small" color={colors.primary} style={{ width: 18, height: 18 }} />
+                      ) : (
+                        <Feather name={iconName as never} size={18} color={isPending ? colors.warning : iconColor} />
+                      )}
+                    </View>
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <Text style={styles.taskTitle} numberOfLines={2}>{taskTitle}</Text>
+                      {isDone && displayNote ? (
+                        <View style={{
+                          flexDirection: "row",
+                          alignItems: "flex-start",
+                          gap: 6,
+                          backgroundColor: colors.muted,
+                          borderRadius: 8,
+                          padding: 8,
+                        }}>
+                          <Feather name="file-text" size={12} color={colors.mutedForeground} style={{ marginTop: 1 }} />
+                          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", flex: 1 }} numberOfLines={3}>
+                            {displayNote}
+                          </Text>
+                        </View>
+                      ) : null}
+                      {isDone && displayPhoto ? (
+                        <Image
+                          source={{ uri: displayPhoto }}
+                          style={{ width: "100%", height: 120, borderRadius: 8 }}
+                          resizeMode="cover"
+                        />
+                      ) : null}
+                    </View>
+                    <View style={{ gap: 4, alignItems: "flex-end" }}>
+                      {task.priority && <PriorityBadge priority={task.priority} colors={colors} />}
+                      {effectiveStatus && <StatusBadge status={effectiveStatus} colors={colors} />}
+                    </View>
+                  </Pressable>
+                );
+              })
+            ) : (
+              <View style={{ alignItems: "center", paddingVertical: 16 }}>
+                <Feather name="check-square" size={28} color={colors.mutedForeground} />
+                <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 8, fontSize: 14 }}>
+                  {t("noTasks")}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+
+      {evidenceModal && (
+        <EvidenceModal
+          visible={!!evidenceModal}
+          taskTitle={evidenceModal.title}
+          onSubmit={(note, photoUri) => {
+            const { taskId, currentStatus } = evidenceModal;
+            setEvidenceModal(null);
+            void applyTaskUpdate(taskId, currentStatus, "done", note, photoUri);
+          }}
+          onSkip={() => {
+            const { taskId, currentStatus } = evidenceModal;
+            setEvidenceModal(null);
+            void applyTaskUpdate(taskId, currentStatus, "done", "", null);
+          }}
+          onClose={() => setEvidenceModal(null)}
+          colors={colors}
+          t={t}
+          isUploading={uploading}
+        />
+      )}
+    </>
   );
 }

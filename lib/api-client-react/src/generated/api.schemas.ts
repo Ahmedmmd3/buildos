@@ -137,6 +137,10 @@ export interface Task {
   assignee?: string | null;
   /** @nullable */
   dueDate?: string | null;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  photoUrl?: string | null;
   createdAt: string;
 }
 
@@ -159,6 +163,8 @@ export interface TaskUpdate {
   priority?: string;
   assignee?: string;
   dueDate?: string;
+  note?: string;
+  photoUrl?: string;
 }
 
 export interface ServiceType {

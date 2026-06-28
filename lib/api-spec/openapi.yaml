@@ -1091,6 +1091,8 @@ components:
         priority: { type: string }
         assignee: { type: ["string", "null"] }
         dueDate: { type: ["string", "null"] }
+        note: { type: ["string", "null"] }
+        photoUrl: { type: ["string", "null"] }
         createdAt: { type: string }
 
     TaskInput:
@@ -1114,6 +1116,8 @@ components:
         priority: { type: string }
         assignee: { type: string }
         dueDate: { type: string }
+        note: { type: string }
+        photoUrl: { type: string }
 
     ServiceType:
       type: object

@@ -35,6 +35,8 @@ export const tasks = pgTable("tasks", {
   priority: text("priority").notNull().default("medium"),
   assignee: text("assignee"),
   dueDate: text("due_date"),
+  note: text("note"),
+  photoUrl: text("photo_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

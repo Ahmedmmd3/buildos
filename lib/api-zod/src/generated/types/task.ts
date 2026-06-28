@@ -17,5 +17,9 @@ export interface Task {
   assignee?: string | null;
   /** @nullable */
   dueDate?: string | null;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  photoUrl?: string | null;
   createdAt: string;
 }

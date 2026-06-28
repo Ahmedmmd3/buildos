@@ -13,4 +13,6 @@ export interface TaskUpdate {
   priority?: string;
   assignee?: string;
   dueDate?: string;
+  note?: string;
+  photoUrl?: string;
 }

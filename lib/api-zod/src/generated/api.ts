@@ -286,6 +286,8 @@ export const ListProjectTasksResponseItem = zod.object({
   "priority": zod.string(),
   "assignee": zod.string().nullish(),
   "dueDate": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListProjectTasksResponse = zod.array(ListProjectTasksResponseItem)
@@ -339,7 +341,9 @@ export const UpdateTaskBody = zod.object({
   "status": zod.string().optional(),
   "priority": zod.string().optional(),
   "assignee": zod.string().optional(),
-  "dueDate": zod.string().optional()
+  "dueDate": zod.string().optional(),
+  "note": zod.string().optional(),
+  "photoUrl": zod.string().optional()
 })
 
 export const UpdateTaskResponse = zod.object({
@@ -351,6 +355,8 @@ export const UpdateTaskResponse = zod.object({
   "priority": zod.string(),
   "assignee": zod.string().nullish(),
   "dueDate": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "photoUrl": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
