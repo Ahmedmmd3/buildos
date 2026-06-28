@@ -10,22 +10,174 @@ import { FadeUp, SlideLeft, SlideRight } from "./motion";
 
 type MaterialKey = "none" | "marble" | "terracotta" | "wood" | "paint" | "warmLight";
 
-const MATERIALS: {
+/* ── Texture definitions ─────────────────────────────────────────────────── */
+
+interface Material {
   key: MaterialKey;
   labelKey: string;
-  color: string;
-  blendMode: string;
-  opacity: number;
   emoji: string;
-}[] = [
-  { key: "none",       labelKey: "none",      color: "transparent",   blendMode: "normal",   opacity: 0,    emoji: "✕"  },
-  { key: "marble",     labelKey: "marble",     color: "#e8e4df",       blendMode: "multiply", opacity: 0.55, emoji: "⬜" },
-  { key: "terracotta", labelKey: "terracotta", color: "#c1694f",       blendMode: "multiply", opacity: 0.42, emoji: "🟫" },
-  { key: "wood",       labelKey: "wood",       color: "#a0724a",       blendMode: "multiply", opacity: 0.38, emoji: "🪵" },
-  { key: "paint",      labelKey: "paint",      color: "#2d4a7a",       blendMode: "multiply", opacity: 0.40, emoji: "🔵" },
-  { key: "warmLight",  labelKey: "warmLight",  color: "#f5c842",       blendMode: "screen",   opacity: 0.28, emoji: "💡" },
+  /** Thumbnail gradient shown on selector button */
+  thumbnail: string;
+  /** Full overlay applied on the preview image */
+  overlay: React.CSSProperties;
+}
+
+const MATERIALS: Material[] = [
+  {
+    key: "none",
+    labelKey: "none",
+    emoji: "✕",
+    thumbnail: "transparent",
+    overlay: {},
+  },
+  {
+    key: "marble",
+    labelKey: "marble",
+    emoji: "🔲",
+    thumbnail: `
+      linear-gradient(105deg,
+        #f5f2ee 0%, #ede9e3 20%,
+        rgba(180,175,170,0.7) 21%, #f0ece6 22%,
+        #e8e3dc 45%,
+        rgba(160,155,148,0.5) 46%, #ece8e2 47%,
+        #f2eee8 70%,
+        rgba(190,185,178,0.6) 71%, #ede9e3 72%,
+        #e5e0d8 100%
+      )
+    `,
+    overlay: {
+      backgroundImage: `
+        repeating-linear-gradient(
+          108deg,
+          transparent 0px, transparent 18px,
+          rgba(150,145,138,0.35) 18px, rgba(150,145,138,0.35) 20px,
+          transparent 20px, transparent 38px,
+          rgba(180,175,170,0.20) 38px, rgba(180,175,170,0.20) 39px,
+          transparent 39px, transparent 60px
+        ),
+        repeating-linear-gradient(
+          72deg,
+          transparent 0px, transparent 30px,
+          rgba(140,135,128,0.18) 30px, rgba(140,135,128,0.18) 31px,
+          transparent 31px, transparent 55px
+        ),
+        linear-gradient(135deg, #f5f1ec 0%, #e8e3dc 30%, #efeae4 55%, #ddd8d0 75%, #eae5de 100%)
+      `,
+      mixBlendMode: "multiply" as React.CSSProperties["mixBlendMode"],
+      opacity: 0.78,
+    },
+  },
+  {
+    key: "terracotta",
+    labelKey: "terracotta",
+    emoji: "🟫",
+    thumbnail: `
+      repeating-linear-gradient(
+        0deg,
+        rgba(140,60,35,0.3) 0px, rgba(140,60,35,0.3) 1px,
+        transparent 1px, transparent 24px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(140,60,35,0.2) 0px, rgba(140,60,35,0.2) 1px,
+        transparent 1px, transparent 48px
+      ),
+      linear-gradient(135deg, #c1694f, #a85640)
+    `,
+    overlay: {
+      backgroundImage: `
+        repeating-linear-gradient(
+          0deg,
+          rgba(100,40,20,0.18) 0px, transparent 2px, transparent 24px, rgba(100,40,20,0.12) 24px, transparent 26px, transparent 48px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(100,40,20,0.12) 0px, transparent 1px, transparent 46px, rgba(100,40,20,0.08) 46px, transparent 47px, transparent 94px
+        ),
+        linear-gradient(135deg, #c8705a 0%, #b05c44 40%, #c1694f 70%, #a85540 100%)
+      `,
+      mixBlendMode: "multiply" as React.CSSProperties["mixBlendMode"],
+      opacity: 0.52,
+    },
+  },
+  {
+    key: "wood",
+    labelKey: "wood",
+    emoji: "🪵",
+    thumbnail: `
+      repeating-linear-gradient(
+        182deg,
+        rgba(80,45,10,0.22) 0px, rgba(80,45,10,0.08) 2px,
+        transparent 3px, transparent 7px,
+        rgba(110,65,20,0.15) 8px, transparent 9px, transparent 14px,
+        rgba(70,38,8,0.10) 15px, transparent 16px, transparent 22px
+      ),
+      linear-gradient(180deg, #c49a6c 0%, #a07840 30%, #b8874f 55%, #966c35 80%, #aa7d48 100%)
+    `,
+    overlay: {
+      backgroundImage: `
+        repeating-linear-gradient(
+          183deg,
+          rgba(60,30,5,0.20) 0px, rgba(60,30,5,0.06) 1px,
+          transparent 2px, transparent 6px,
+          rgba(90,52,15,0.14) 7px, rgba(90,52,15,0.04) 8px,
+          transparent 9px, transparent 14px,
+          rgba(50,25,5,0.10) 15px, transparent 16px, transparent 22px,
+          rgba(80,48,12,0.08) 23px, transparent 24px, transparent 30px
+        ),
+        repeating-linear-gradient(
+          177deg,
+          transparent 0px, transparent 45px,
+          rgba(70,40,10,0.08) 46px, transparent 47px, transparent 90px
+        ),
+        linear-gradient(180deg, #c49a6c 0%, #9e7438 25%, #b8874f 50%, #946832 75%, #ab7c46 100%)
+      `,
+      mixBlendMode: "multiply" as React.CSSProperties["mixBlendMode"],
+      opacity: 0.72,
+    },
+  },
+  {
+    key: "paint",
+    labelKey: "paint",
+    emoji: "🔵",
+    thumbnail: `linear-gradient(135deg, #3a5a8a 0%, #2d4a7a 50%, #4a6a9a 100%)`,
+    overlay: {
+      backgroundImage: `linear-gradient(135deg, #3a5a8a 0%, #2a4270 40%, #3d5e8e 70%, #253c68 100%)`,
+      mixBlendMode: "multiply" as React.CSSProperties["mixBlendMode"],
+      opacity: 0.45,
+    },
+  },
+  {
+    key: "warmLight",
+    labelKey: "warmLight",
+    emoji: "💡",
+    thumbnail: `radial-gradient(circle at 40% 40%, #fff5cc 0%, #f5c842 55%, #d4980a 100%)`,
+    overlay: {
+      backgroundImage: `radial-gradient(ellipse at 35% 35%, rgba(255,248,200,0.9) 0%, rgba(245,200,66,0.7) 40%, rgba(212,152,10,0.4) 75%, transparent 100%)`,
+      mixBlendMode: "screen" as React.CSSProperties["mixBlendMode"],
+      opacity: 0.45,
+    },
+  },
 ];
 
+/* ── Thumbnail swatch component ─────────────────────────────────────────── */
+function MaterialSwatch({ material }: { material: Material }) {
+  if (material.key === "none") {
+    return (
+      <div className="w-full h-10 rounded-md border-2 border-dashed border-muted-foreground/40 flex items-center justify-center">
+        <span className="text-muted-foreground text-xs">✕</span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="w-full h-10 rounded-md border border-border overflow-hidden"
+      style={{ background: material.thumbnail }}
+    />
+  );
+}
+
+/* ── Main component ─────────────────────────────────────────────────────── */
 export function VisualizerSection() {
   const { t } = useI18n();
   const gate = useGate();
@@ -62,7 +214,8 @@ export function VisualizerSection() {
       </FadeUp>
 
       <div className="grid lg:grid-cols-5 gap-6 items-start max-w-5xl">
-        {/* Preview canvas */}
+
+        {/* ── Preview canvas ── */}
         <SlideLeft className="lg:col-span-3">
           <div className="relative rounded-2xl overflow-hidden border border-border shadow-xl aspect-[4/3] bg-secondary">
             <img
@@ -70,30 +223,52 @@ export function VisualizerSection() {
               alt="Room preview"
               className="absolute inset-0 w-full h-full object-cover"
             />
+
+            {/* Texture overlay */}
             <AnimatePresence>
               {material !== "none" && (
                 <motion.div
                   key={material}
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: current.opacity }}
+                  animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5 }}
+                  transition={{ duration: 0.55, ease: "easeInOut" }}
                   className="absolute inset-0 pointer-events-none"
-                  style={{
-                    backgroundColor: current.color,
-                    mixBlendMode: current.blendMode as React.CSSProperties["mixBlendMode"],
-                  }}
+                  style={current.overlay}
                 />
               )}
             </AnimatePresence>
+
+            {/* Active material badge */}
             {material !== "none" && (
-              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="absolute top-3 start-3">
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="absolute top-3 start-3"
+              >
                 <Badge className="gap-1.5 shadow-md bg-primary text-primary-foreground border-0">
                   <Sparkles className="w-3 h-3" />
                   {t(current.labelKey as any)}
                 </Badge>
               </motion.div>
             )}
+
+            {/* Swatch preview in corner */}
+            {material !== "none" && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="absolute bottom-12 start-3"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg border-2 border-white/30 shadow-lg"
+                  style={{ background: current.thumbnail }}
+                  title={t(current.labelKey as any)}
+                />
+              </motion.div>
+            )}
+
+            {/* Upload button */}
             <button
               onClick={() => inputRef.current?.click()}
               className="absolute bottom-3 end-3 rounded-lg bg-card/90 backdrop-blur-sm border border-border px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 hover:bg-card transition-colors text-foreground"
@@ -105,7 +280,7 @@ export function VisualizerSection() {
           </div>
         </SlideLeft>
 
-        {/* Controls */}
+        {/* ── Controls ── */}
         <SlideRight className="lg:col-span-2 space-y-4">
           <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
             <p className="text-sm font-semibold text-foreground">{t("finishLevel")}</p>
@@ -116,14 +291,14 @@ export function VisualizerSection() {
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => { setMaterial(m.key); setSaved(false); }}
-                  className={`rounded-lg border p-2.5 text-xs font-medium flex flex-col items-center gap-1 transition-colors ${
+                  className={`rounded-lg border p-2 text-xs font-medium flex flex-col items-center gap-1.5 transition-colors ${
                     material === m.key
-                      ? "border-primary bg-primary/15 text-primary"
+                      ? "border-primary bg-primary/15 text-primary ring-1 ring-primary/30"
                       : "border-border hover:border-primary/40 text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="text-lg leading-none">{m.emoji}</span>
-                  <span>{t(m.labelKey as any)}</span>
+                  <MaterialSwatch material={m} />
+                  <span className="leading-none">{t(m.labelKey as any)}</span>
                   {material === m.key && (
                     <motion.span
                       initial={{ scale: 0 }}
@@ -140,7 +315,11 @@ export function VisualizerSection() {
 
           <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
             <p className="text-sm font-semibold text-foreground">{t("uploadPhoto")}</p>
-            <Button variant="outline" className="w-full gap-2 border-border hover:border-primary/50" onClick={() => inputRef.current?.click()}>
+            <Button
+              variant="outline"
+              className="w-full gap-2 border-border hover:border-primary/50"
+              onClick={() => inputRef.current?.click()}
+            >
               <Upload className="w-4 h-4" />
               {t("uploadYourPhoto")}
             </Button>
@@ -155,7 +334,11 @@ export function VisualizerSection() {
           <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
             <p className="text-xs text-muted-foreground">{t("visualizerSaveHint")}</p>
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-              <Button className="w-full gap-2" onClick={handleSave} variant={saved ? "secondary" : "default"}>
+              <Button
+                className="w-full gap-2"
+                onClick={handleSave}
+                variant={saved ? "secondary" : "default"}
+              >
                 {saved ? (
                   <><Check className="w-4 h-4" />{t("added")}</>
                 ) : (
