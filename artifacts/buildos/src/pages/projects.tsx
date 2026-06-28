@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useListProjects, useUpdateProject } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -141,7 +142,88 @@ export default function Projects() {
       </div>
 
       {isLoading ? (
-        <div className="text-center text-muted-foreground py-20">{t("loading")}</div>
+        view === "list" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Card key={i} className="flex flex-col">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <Skeleton className="h-6 w-40" />
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4 flex-1">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-3 w-3/4" />
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-3 w-10" />
+                    </div>
+                    <Skeleton className="h-2 w-full rounded-full" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Skeleton className="h-3 w-12" />
+                      <Skeleton className="h-4 w-20" />
+                    </div>
+                    <div className="space-y-1">
+                      <Skeleton className="h-3 w-12" />
+                      <Skeleton className="h-4 w-20" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+            {Array.from({ length: 4 }).map((_, col) => (
+              <div key={col} className="flex flex-col gap-3">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-2.5 h-2.5 rounded-full" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <Skeleton className="h-5 w-6 rounded-full" />
+                </div>
+                <div className="space-y-3 min-h-[120px]">
+                  {Array.from({ length: col === 2 ? 1 : col === 3 ? 2 : 3 }).map((_, j) => (
+                    <Card key={j}>
+                      <CardContent className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-5 w-16 rounded-full shrink-0" />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between">
+                            <Skeleton className="h-3 w-14" />
+                            <Skeleton className="h-3 w-8" />
+                          </div>
+                          <Skeleton className="h-1.5 w-full rounded-full" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <Skeleton className="h-3 w-10" />
+                            <Skeleton className="h-4 w-16" />
+                          </div>
+                          <div className="space-y-1">
+                            <Skeleton className="h-3 w-10" />
+                            <Skeleton className="h-4 w-16" />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-border pt-2">
+                          <Skeleton className="h-3 w-20" />
+                          <Skeleton className="h-3 w-16" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
       ) : view === "kanban" ? (
         /* ─── KANBAN BOARD ─── */
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">

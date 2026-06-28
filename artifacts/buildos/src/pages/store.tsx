@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart";
 import {
   useListMaterials,
@@ -115,7 +116,28 @@ export default function Store() {
       </div>
 
       {isLoading ? (
-        <div className="text-center text-muted-foreground py-12">{t("loading")}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Card key={i} className="flex flex-col overflow-hidden">
+              <Skeleton className="h-32 w-full rounded-none" />
+              <CardContent className="flex flex-col gap-2 flex-1 p-4">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                  <Skeleton className="h-4 w-8" />
+                </div>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+                <div className="flex items-end justify-between mt-auto pt-2">
+                  <div className="space-y-1">
+                    <Skeleton className="h-6 w-24" />
+                    <Skeleton className="h-3 w-12" />
+                  </div>
+                  <Skeleton className="h-8 w-24 rounded-md" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : !filtered?.length ? (
         <div className="text-center text-muted-foreground py-12">{t("noData")}</div>
       ) : (

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useListServiceTypes,
   useListServiceRequests,
@@ -279,7 +280,7 @@ function ManageRow({ r, onUpdated }: { r: ServiceReq; onUpdated: () => void }) {
 /* ─── Management panel (admin/engineer only) ─── */
 function ManagePanel() {
   const { t } = useI18n();
-  const { data: requests, refetch } = useListServiceRequests();
+  const { data: requests, isLoading, refetch } = useListServiceRequests();
 
   return (
     <div className="space-y-4">
@@ -291,7 +292,30 @@ function ManagePanel() {
         </span>
       </div>
 
-      {!requests?.length ? (
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-border bg-card p-4 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: 5 }).map((_, j) => (
+                  <Skeleton key={j} className="h-1.5 flex-1 rounded-full" />
+                ))}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Skeleton className="h-9 w-full rounded-md" />
+                <Skeleton className="h-9 w-full rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : !requests?.length ? (
         <div className="text-center text-muted-foreground py-16">{t("noRequestsYet")}</div>
       ) : (
         <div className="space-y-3">
@@ -444,8 +468,8 @@ function ServiceTypesPanel() {
 export default function Services() {
   const { t, lang } = useI18n();
   const { role } = useAuth();
-  const { data: types } = useListServiceTypes();
-  const { data: requests } = useListServiceRequests();
+  const { data: types, isLoading: typesLoading } = useListServiceTypes();
+  const { data: requests, isLoading: requestsLoading } = useListServiceRequests();
 
   const isManager = role === "admin" || role === "engineer";
 
@@ -490,7 +514,30 @@ export default function Services() {
 
         {/* ── Client: my requests with tracking ── */}
         <TabsContent value="requests" className="mt-4">
-          {requests?.length ? (
+          {requestsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i} className="overflow-hidden">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="space-y-1">
+                        <Skeleton className="h-5 w-40" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-5 w-16 rounded-full" />
+                        <Skeleton className="h-7 w-7 rounded-md" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-4 w-28" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : requests?.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {requests.map((r) => (
                 <ServiceRequestCard key={r.id} r={r} />
@@ -503,8 +550,27 @@ export default function Services() {
 
         {/* ── Service catalog ── */}
         <TabsContent value="catalog" className="mt-4">
+          {typesLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <Skeleton className="w-12 h-12 rounded-lg mb-2" />
+                    <Skeleton className="h-6 w-36" />
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-3/4" />
+                    </div>
+                    <Skeleton className="h-9 w-full rounded-md" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {types?.map((s) => (
+            {!typesLoading && types?.map((s) => (
               <Card key={s.id}>
                 <CardHeader>
                   <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
