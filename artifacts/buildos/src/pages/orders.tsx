@@ -277,22 +277,33 @@ function OrderItemsPanel({ order, lang, t, isSupplier }: { order: Order; lang: L
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item, idx) => {
-                const lineTotal = item.quantity * item.unitPrice;
-                return (
-                  <TableRow key={item.id} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
-                    <TableCell className="text-sm font-medium">{lang === "ar" ? item.nameAr : item.nameEn}</TableCell>
-                    <TableCell className="text-sm text-center">{item.quantity.toLocaleString()}</TableCell>
-                    <TableCell className="text-sm text-center text-muted-foreground">{lang === "ar" ? item.unitAr : item.unit}</TableCell>
-                    <TableCell className="text-sm text-end">
-                      {item.unitPrice > 0 ? fmt(item.unitPrice) : <span className="text-muted-foreground text-xs">{t("priceOnRequest")}</span>}
-                    </TableCell>
-                    <TableCell className="text-sm text-end font-semibold">
-                      {lineTotal > 0 ? fmt(lineTotal) : "—"}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {items.length === 0 && !isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center">
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      <Package className="w-7 h-7 opacity-40" />
+                      <span className="text-sm">{t("noLineItems")}</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                items.map((item, idx) => {
+                  const lineTotal = item.quantity * item.unitPrice;
+                  return (
+                    <TableRow key={item.id} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
+                      <TableCell className="text-sm font-medium">{lang === "ar" ? item.nameAr : item.nameEn}</TableCell>
+                      <TableCell className="text-sm text-center">{item.quantity.toLocaleString()}</TableCell>
+                      <TableCell className="text-sm text-center text-muted-foreground">{lang === "ar" ? item.unitAr : item.unit}</TableCell>
+                      <TableCell className="text-sm text-end">
+                        {item.unitPrice > 0 ? fmt(item.unitPrice) : <span className="text-muted-foreground text-xs">{t("priceOnRequest")}</span>}
+                      </TableCell>
+                      <TableCell className="text-sm text-end font-semibold">
+                        {lineTotal > 0 ? fmt(lineTotal) : "—"}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </div>
