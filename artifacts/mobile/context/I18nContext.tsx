@@ -1,0 +1,237 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { I18nManager } from "react-native";
+
+export type Language = "en" | "ar";
+
+const LANG_KEY = "buildos_language";
+
+const translations = {
+  en: {
+    appName: "BuildOS",
+    login: "Sign In",
+    email: "Email",
+    password: "Password",
+    signInBtn: "Sign In",
+    signingIn: "Signing in...",
+    invalidCredentials: "Invalid email or password",
+    dashboard: "Dashboard",
+    projects: "Projects",
+    services: "Services",
+    orders: "Orders",
+    profile: "Profile",
+    logout: "Sign Out",
+    totalProjects: "Total Projects",
+    activeProjects: "Active",
+    completed: "Completed",
+    pending: "Pending",
+    inProgress: "In Progress",
+    onHold: "On Hold",
+    atRisk: "At Risk",
+    planning: "Planning",
+    progress: "Progress",
+    budget: "Budget",
+    spent: "Spent",
+    location: "Location",
+    startDate: "Start",
+    endDate: "End",
+    tasks: "Tasks",
+    client: "Client",
+    noProjects: "No projects yet",
+    noServices: "No service requests",
+    noOrders: "No orders yet",
+    noTasks: "No tasks for this project",
+    serviceRequest: "Service Request",
+    newRequest: "New Request",
+    orderStatus: "Order Status",
+    orderTotal: "Total",
+    supplier: "Supplier",
+    materials: "Materials",
+    quantity: "Qty",
+    unit: "Unit",
+    price: "Price",
+    status: "Status",
+    submitted: "Submitted",
+    approved: "Approved",
+    rejected: "Rejected",
+    delivered: "Delivered",
+    rfq: "RFQ",
+    purchase: "Purchase",
+    projectDetail: "Project Detail",
+    loading: "Loading...",
+    error: "Something went wrong",
+    retry: "Retry",
+    welcome: "Welcome back",
+    recentActivity: "Recent Activity",
+    openOrders: "Open Orders",
+    hello: "Hello",
+    role: "Role",
+    name: "Name",
+    engineer: "Engineer",
+    contractor: "Contractor",
+    admin: "Admin",
+    clientRole: "Client",
+    supplierRole: "Supplier",
+    revenue: "Revenue",
+    riskLevel: "Risk Level",
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    high_risk: "High Risk",
+    language: "Language",
+    english: "English",
+    arabic: "Arabic",
+    due: "Due",
+    priority: "Priority",
+    assignee: "Assignee",
+  },
+  ar: {
+    appName: "بيلد OS",
+    login: "تسجيل الدخول",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    signInBtn: "دخول",
+    signingIn: "جاري تسجيل الدخول...",
+    invalidCredentials: "بريد إلكتروني أو كلمة مرور غير صحيحة",
+    dashboard: "لوحة التحكم",
+    projects: "المشاريع",
+    services: "الخدمات",
+    orders: "الطلبات",
+    profile: "الملف الشخصي",
+    logout: "تسجيل الخروج",
+    totalProjects: "إجمالي المشاريع",
+    activeProjects: "النشطة",
+    completed: "مكتمل",
+    pending: "معلق",
+    inProgress: "قيد التنفيذ",
+    onHold: "متوقف",
+    atRisk: "في خطر",
+    planning: "تخطيط",
+    progress: "التقدم",
+    budget: "الميزانية",
+    spent: "المنفق",
+    location: "الموقع",
+    startDate: "البداية",
+    endDate: "النهاية",
+    tasks: "المهام",
+    client: "العميل",
+    noProjects: "لا توجد مشاريع بعد",
+    noServices: "لا توجد طلبات خدمة",
+    noOrders: "لا توجد طلبات بعد",
+    noTasks: "لا توجد مهام لهذا المشروع",
+    serviceRequest: "طلب خدمة",
+    newRequest: "طلب جديد",
+    orderStatus: "حالة الطلب",
+    orderTotal: "الإجمالي",
+    supplier: "المورد",
+    materials: "المواد",
+    quantity: "الكمية",
+    unit: "الوحدة",
+    price: "السعر",
+    status: "الحالة",
+    submitted: "مُقدَّم",
+    approved: "موافق عليه",
+    rejected: "مرفوض",
+    delivered: "تم التسليم",
+    rfq: "طلب عرض أسعار",
+    purchase: "شراء",
+    projectDetail: "تفاصيل المشروع",
+    loading: "جاري التحميل...",
+    error: "حدث خطأ ما",
+    retry: "إعادة المحاولة",
+    welcome: "مرحباً بعودتك",
+    recentActivity: "النشاط الأخير",
+    openOrders: "الطلبات المفتوحة",
+    hello: "مرحباً",
+    role: "الدور",
+    name: "الاسم",
+    engineer: "مهندس",
+    contractor: "مقاول",
+    admin: "مدير",
+    clientRole: "عميل",
+    supplierRole: "مورد",
+    revenue: "الإيرادات",
+    riskLevel: "مستوى الخطر",
+    low: "منخفض",
+    medium: "متوسط",
+    high: "عالٍ",
+    high_risk: "خطر عالٍ",
+    language: "اللغة",
+    english: "الإنجليزية",
+    arabic: "العربية",
+    due: "الاستحقاق",
+    priority: "الأولوية",
+    assignee: "المُعيَّن",
+  },
+};
+
+type TranslationKey = keyof typeof translations.en;
+
+interface I18nState {
+  language: Language;
+  t: (key: TranslationKey) => string;
+  setLanguage: (lang: Language) => void;
+  isRTL: boolean;
+  nameKey: (item: { nameEn?: string | null; nameAr?: string | null }) => string;
+  titleKey: (item: { titleEn?: string | null; titleAr?: string | null }) => string;
+}
+
+const I18nContext = createContext<I18nState | null>(null);
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [language, setLangState] = useState<Language>("en");
+
+  useEffect(() => {
+    AsyncStorage.getItem(LANG_KEY).then((saved) => {
+      if (saved === "ar" || saved === "en") {
+        setLangState(saved);
+      }
+    });
+  }, []);
+
+  const setLanguage = useCallback((lang: Language) => {
+    setLangState(lang);
+    AsyncStorage.setItem(LANG_KEY, lang);
+  }, []);
+
+  const t = useCallback(
+    (key: TranslationKey): string => translations[language][key] ?? translations.en[key],
+    [language],
+  );
+
+  const isRTL = language === "ar";
+
+  const nameKey = useCallback(
+    (item: { nameEn?: string | null; nameAr?: string | null }): string => {
+      if (language === "ar" && item.nameAr) return item.nameAr;
+      return item.nameEn ?? "";
+    },
+    [language],
+  );
+
+  const titleKey = useCallback(
+    (item: { titleEn?: string | null; titleAr?: string | null }): string => {
+      if (language === "ar" && item.titleAr) return item.titleAr;
+      return item.titleEn ?? "";
+    },
+    [language],
+  );
+
+  return (
+    <I18nContext.Provider value={{ language, t, setLanguage, isRTL, nameKey, titleKey }}>
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useI18n(): I18nState {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be used within I18nProvider");
+  return ctx;
+}

@@ -53,6 +53,7 @@ export function createSessionToken(user: { id: number; role: AppRole }): string 
   const payload: SessionPayload = {
     id: user.id,
     role: user.role,
+    name: "",
     exp: Date.now() + SESSION_TTL_MS,
   };
   const body = base64url(JSON.stringify(payload));
@@ -90,17 +91,22 @@ export function sessionCookieOptions() {
   };
 }
 
+function extractToken(req: Request): string | undefined {
+  const cookie = req.cookies?.[SESSION_COOKIE] as string | undefined;
+  if (cookie) return cookie;
+  const auth = req.headers.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice(7);
+  return undefined;
+}
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
+  const token = extractToken(req);
   const payload = verifySessionToken(token);
   if (!payload) {
     res.status(401).json({ error: "Authentication required" });
     return;
   }
 
-  // The signed cookie proves identity, but role and account existence are
-  // verified against the database on every request so demotions or deletions
-  // take effect immediately (no waiting for the token to expire).
   try {
     const [user] = await db
       .select({ id: users.id, role: users.role, name: users.name })
