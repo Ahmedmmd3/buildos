@@ -223,7 +223,38 @@ function OrderItemsPanel({ order, lang, t, isSupplier }: { order: Order; lang: L
   const grand = subtotal + vat;
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground py-4 text-center">{t("loadingItems")}</p>;
+    return (
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5" />
+          {t("lineItems")}
+        </p>
+        <div className="rounded-lg border border-border overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/60">
+                <TableHead className="text-xs">{t("itemName")}</TableHead>
+                <TableHead className="text-xs text-center w-20">{t("itemQty")}</TableHead>
+                <TableHead className="text-xs text-center w-20">{t("itemUnit")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("itemUnitPrice")}</TableHead>
+                <TableHead className="text-xs text-end w-32">{t("itemTotal")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i} className={i % 2 === 1 ? "bg-muted/20" : ""}>
+                  <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                  <TableCell className="text-center"><Skeleton className="h-4 w-8 mx-auto" /></TableCell>
+                  <TableCell className="text-center"><Skeleton className="h-4 w-10 mx-auto" /></TableCell>
+                  <TableCell className="text-end"><Skeleton className="h-4 w-20 ms-auto" /></TableCell>
+                  <TableCell className="text-end"><Skeleton className="h-4 w-24 ms-auto" /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    );
   }
 
   return (
