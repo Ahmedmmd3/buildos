@@ -1,9 +1,15 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetProject, useListProjectTasks } from "@workspace/api-client-react";
+import {
+  useGetProject,
+  useListProjectTasks,
+  useUpdateProject,
+  useUpdateTask,
+} from "@workspace/api-client-react";
 import { router, useLocalSearchParams } from "expo-router";
-import React from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -13,8 +19,27 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
+
+const STATUS_CYCLE: Record<string, string> = {
+  todo: "in-progress",
+  "in-progress": "done",
+  in_progress: "done",
+  done: "todo",
+  completed: "todo",
+};
+
+function nextStatus(current: string): string {
+  return STATUS_CYCLE[current] ?? "in-progress";
+}
+
+function taskStatusIcon(status: string): string {
+  if (status === "done" || status === "completed") return "check-circle";
+  if (status === "in-progress" || status === "in_progress") return "clock";
+  return "circle";
+}
 
 function InfoRow({
   icon,
@@ -48,12 +73,12 @@ function StatusBadge({ status, colors }: { status: string; colors: ReturnType<ty
   const colorMap: Record<string, string> = {
     planning: colors.info,
     "in-progress": colors.warning,
-    "in_progress": colors.warning,
+    in_progress: colors.warning,
     completed: colors.success,
     "on-hold": colors.mutedForeground,
-    "on_hold": colors.mutedForeground,
+    on_hold: colors.mutedForeground,
     "at-risk": colors.destructive,
-    "at_risk": colors.destructive,
+    at_risk: colors.destructive,
     todo: colors.mutedForeground,
     done: colors.success,
   };
@@ -84,15 +109,110 @@ function PriorityBadge({ priority, colors }: { priority: string; colors: ReturnT
   );
 }
 
+function ProgressSlider({
+  value,
+  onChange,
+  colors,
+  disabled,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  colors: ReturnType<typeof useColors>;
+  disabled?: boolean;
+}) {
+  const [trackWidth, setTrackWidth] = useState(0);
+  const trackWidthRef = useRef(0);
+
+  const clamp = useCallback((x: number, w: number) => {
+    const pct = Math.round(Math.min(100, Math.max(0, (x / w) * 100)));
+    return pct;
+  }, []);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => !disabled,
+      onMoveShouldSetPanResponder: () => !disabled,
+      onPanResponderGrant: (evt) => {
+        if (trackWidthRef.current > 0) {
+          onChange(clamp(evt.nativeEvent.locationX, trackWidthRef.current));
+        }
+      },
+      onPanResponderMove: (evt) => {
+        if (trackWidthRef.current > 0) {
+          onChange(clamp(evt.nativeEvent.locationX, trackWidthRef.current));
+        }
+      },
+    }),
+  ).current;
+
+  const pct = Math.min(100, Math.max(0, value));
+  const thumbLeftPct = pct / 100;
+
+  return (
+    <View
+      style={{ height: 40, justifyContent: "center" }}
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        setTrackWidth(w);
+        trackWidthRef.current = w;
+      }}
+      {...(disabled ? {} : panResponder.panHandlers)}
+    >
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.border }}>
+        <View
+          style={{
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: colors.primary,
+            width: trackWidth > 0 ? trackWidth * thumbLeftPct : 0,
+          }}
+        />
+      </View>
+      {!disabled && (
+        <View
+          style={{
+            position: "absolute",
+            left: trackWidth > 0 ? trackWidth * thumbLeftPct - 12 : 0,
+            top: 8,
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            backgroundColor: colors.primary,
+            elevation: 4,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 3,
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const projectId = Number(id);
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, language } = useI18n();
+  const { user } = useAuth();
+
+  const canEdit = user?.role === "engineer" || user?.role === "admin" || user?.role === "contractor";
 
   const { data: project, isLoading: projectLoading } = useGetProject({ id: projectId });
-  const { data: tasks, isLoading: tasksLoading } = useListProjectTasks({ id: projectId });
+  const { data: tasksData, isLoading: tasksLoading } = useListProjectTasks({ id: projectId });
+
+  const [localProgress, setLocalProgress] = useState<number | null>(null);
+  const [progressSaving, setProgressSaving] = useState(false);
+  const [progressError, setProgressError] = useState(false);
+  const saveProgressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [localTaskStatuses, setLocalTaskStatuses] = useState<Record<number, string>>({});
+  const [taskSaving, setTaskSaving] = useState<Record<number, boolean>>({});
+
+  const { mutateAsync: patchProject } = useUpdateProject();
+  const { mutateAsync: patchTask } = useUpdateTask();
 
   const topPadding = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -187,7 +307,40 @@ export default function ProjectDetailScreen() {
   }
 
   const name = language === "ar" && project.nameAr ? project.nameAr : project.nameEn;
-  const progress = project.progress ?? 0;
+  const serverProgress = project.progress ?? 0;
+  const displayProgress = localProgress !== null ? localProgress : serverProgress;
+
+  function handleProgressChange(newVal: number) {
+    setLocalProgress(newVal);
+    setProgressError(false);
+    if (saveProgressTimer.current) clearTimeout(saveProgressTimer.current);
+    saveProgressTimer.current = setTimeout(async () => {
+      setProgressSaving(true);
+      try {
+        await patchProject({ id: projectId, data: { progress: newVal } });
+      } catch {
+        setProgressError(true);
+        setLocalProgress(serverProgress);
+      } finally {
+        setProgressSaving(false);
+      }
+    }, 600);
+  }
+
+  async function handleTaskToggle(taskId: number, currentStatus: string) {
+    const next = nextStatus(currentStatus);
+    setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: next }));
+    setTaskSaving((prev) => ({ ...prev, [taskId]: true }));
+    try {
+      await patchTask({ id: taskId, data: { status: next } });
+    } catch {
+      setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: currentStatus }));
+    } finally {
+      setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
+    }
+  }
+
+  const tasks = tasksData ?? [];
 
   return (
     <ScrollView
@@ -205,13 +358,40 @@ export default function ProjectDetailScreen() {
 
       <View style={styles.content}>
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>{t("progress")}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>{progress}%</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("progress")}</Text>
+            {progressSaving && (
+              <ActivityIndicator size="small" color={colors.primary} />
+            )}
+            {progressError && !progressSaving && (
+              <Text style={{ fontSize: 11, color: colors.destructive, fontFamily: "Inter_400Regular" }}>
+                {t("updateFailed")}
+              </Text>
+            )}
           </View>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${progress}%` }]} />
+
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <Text style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>
+              {displayProgress}%
+            </Text>
           </View>
+
+          {canEdit ? (
+            <>
+              <ProgressSlider
+                value={displayProgress}
+                onChange={handleProgressChange}
+                colors={colors}
+              />
+              <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 6 }}>
+                {t("dragToUpdate")}
+              </Text>
+            </>
+          ) : (
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, { width: `${displayProgress}%` }]} />
+            </View>
+          )}
         </View>
 
         <View style={styles.card}>
@@ -240,29 +420,51 @@ export default function ProjectDetailScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>{t("tasks")}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("tasks")}</Text>
+            {canEdit && (
+              <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
+                {t("tapToToggle")}
+              </Text>
+            )}
+          </View>
+
           {tasksLoading ? (
             <ActivityIndicator color={colors.primary} />
-          ) : tasks && tasks.length > 0 ? (
+          ) : tasks.length > 0 ? (
             tasks.map((task) => {
               const taskTitle = language === "ar" && task.titleAr ? task.titleAr : task.titleEn;
+              const effectiveStatus = localTaskStatuses[task.id] ?? task.status;
+              const isSaving = taskSaving[task.id] ?? false;
+              const iconName = taskStatusIcon(effectiveStatus);
+              const iconColor =
+                effectiveStatus === "done" || effectiveStatus === "completed"
+                  ? colors.success
+                  : effectiveStatus === "in-progress" || effectiveStatus === "in_progress"
+                  ? colors.warning
+                  : colors.mutedForeground;
+
               return (
-                <View key={task.id} style={styles.taskItem}>
-                  <Feather
-                    name={task.status === "done" || task.status === "completed" ? "check-circle" : "circle"}
-                    size={18}
-                    color={
-                      task.status === "done" || task.status === "completed"
-                        ? colors.success
-                        : colors.mutedForeground
-                    }
-                  />
+                <Pressable
+                  key={task.id}
+                  style={({ pressed }) => [
+                    styles.taskItem,
+                    canEdit && pressed && { opacity: 0.6 },
+                  ]}
+                  onPress={canEdit ? () => handleTaskToggle(task.id, effectiveStatus) : undefined}
+                  disabled={!canEdit || isSaving}
+                >
+                  {isSaving ? (
+                    <ActivityIndicator size="small" color={colors.primary} style={{ width: 18, height: 18 }} />
+                  ) : (
+                    <Feather name={iconName as never} size={18} color={iconColor} />
+                  )}
                   <Text style={styles.taskTitle} numberOfLines={2}>{taskTitle}</Text>
                   <View style={{ gap: 4 }}>
                     {task.priority && <PriorityBadge priority={task.priority} colors={colors} />}
-                    {task.status && <StatusBadge status={task.status} colors={colors} />}
+                    {effectiveStatus && <StatusBadge status={effectiveStatus} colors={colors} />}
                   </View>
-                </View>
+                </Pressable>
               );
             })
           ) : (

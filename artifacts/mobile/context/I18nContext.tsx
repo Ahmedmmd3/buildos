@@ -90,6 +90,11 @@ const translations = {
     due: "Due",
     priority: "Priority",
     assignee: "Assignee",
+    dragToUpdate: "Drag to update progress",
+    tapToToggle: "Tap to change status",
+    saving: "Saving...",
+    saved: "Saved",
+    updateFailed: "Update failed",
   },
   ar: {
     appName: "بيلد OS",
@@ -168,6 +173,11 @@ const translations = {
     due: "الاستحقاق",
     priority: "الأولوية",
     assignee: "المُعيَّن",
+    dragToUpdate: "اسحب لتحديث التقدم",
+    tapToToggle: "اضغط لتغيير الحالة",
+    saving: "جاري الحفظ...",
+    saved: "تم الحفظ",
+    updateFailed: "فشل التحديث",
   },
 };
 
