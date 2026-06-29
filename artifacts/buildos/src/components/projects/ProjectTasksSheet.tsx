@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { FileText, Image, CheckCircle2, Circle, Clock } from "lucide-react";
+import { FileText, Image, CheckCircle2, Circle, Clock, ImageOff } from "lucide-react";
 
 interface Props {
   open: boolean;
@@ -48,6 +48,8 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
     query: { enabled: open },
   });
   const [expandedPhoto, setExpandedPhoto] = useState<string | null>(null);
+  const [photoErrors, setPhotoErrors] = useState<Record<number, boolean>>({});
+  const [lightboxError, setLightboxError] = useState(false);
 
   return (
     <>
@@ -117,23 +119,36 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                               <Image className="w-3 h-3" />
                               {t("completionPhoto")}
                             </p>
-                            <button
-                              type="button"
-                              className="relative group rounded-md overflow-hidden border border-border w-full max-w-[200px] aspect-video block"
-                              onClick={() => setExpandedPhoto(task.photoUrl!)}
-                              title={t("expandPhoto")}
-                            >
-                              <img
-                                src={task.photoUrl}
-                                alt={t("completionPhoto")}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                              />
-                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                                <span className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded px-2 py-0.5">
-                                  {t("expandPhoto")}
-                                </span>
+                            {photoErrors[task.id] ? (
+                              <div className="flex items-center gap-2 rounded-md border border-border bg-muted/50 px-3 py-3 w-full max-w-[200px] text-muted-foreground">
+                                <ImageOff className="w-4 h-4 shrink-0" />
+                                <span className="text-xs">{t("photoCouldNotLoad")}</span>
                               </div>
-                            </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="relative group rounded-md overflow-hidden border border-border w-full max-w-[200px] aspect-video block"
+                                onClick={() => {
+                                  setLightboxError(false);
+                                  setExpandedPhoto(task.photoUrl!);
+                                }}
+                                title={t("expandPhoto")}
+                              >
+                                <img
+                                  src={task.photoUrl}
+                                  alt={t("completionPhoto")}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                  onError={() =>
+                                    setPhotoErrors((prev) => ({ ...prev, [task.id]: true }))
+                                  }
+                                />
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                                  <span className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded px-2 py-0.5">
+                                    {t("expandPhoto")}
+                                  </span>
+                                </div>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -147,14 +162,22 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
       </Sheet>
 
       {/* Full-size photo lightbox */}
-      <Dialog open={!!expandedPhoto} onOpenChange={(v) => !v && setExpandedPhoto(null)}>
+      <Dialog open={!!expandedPhoto} onOpenChange={(v) => { if (!v) { setExpandedPhoto(null); setLightboxError(false); } }}>
         <DialogContent className="max-w-3xl p-2 bg-black border-0">
           {expandedPhoto && (
-            <img
-              src={expandedPhoto}
-              alt={t("completionPhoto")}
-              className="w-full h-auto max-h-[80vh] object-contain rounded"
-            />
+            lightboxError ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-white/70">
+                <ImageOff className="w-10 h-10" />
+                <span className="text-sm">{t("photoCouldNotLoad")}</span>
+              </div>
+            ) : (
+              <img
+                src={expandedPhoto}
+                alt={t("completionPhoto")}
+                className="w-full h-auto max-h-[80vh] object-contain rounded"
+                onError={() => setLightboxError(true)}
+              />
+            )
           )}
         </DialogContent>
       </Dialog>

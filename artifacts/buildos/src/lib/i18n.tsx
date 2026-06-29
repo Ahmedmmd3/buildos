@@ -481,6 +481,7 @@ const translations = {
     fieldNote: "Field Note",
     completionPhoto: "Completion Photo",
     expandPhoto: "Click to expand",
+    photoCouldNotLoad: "Photo could not be loaded",
     closeTasks: "Close",
   },
   ar: {
@@ -954,6 +955,7 @@ const translations = {
     fieldNote: "ملاحظة ميدانية",
     completionPhoto: "صورة الإنجاز",
     expandPhoto: "انقر للتكبير",
+    photoCouldNotLoad: "تعذّر تحميل الصورة",
     closeTasks: "إغلاق",
   }
 };
