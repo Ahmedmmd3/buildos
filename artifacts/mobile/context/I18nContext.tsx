@@ -125,6 +125,13 @@ const translations = {
     photoAdded: "Photo added",
     evidenceNote_label: "Field Note",
     evidencePhoto_label: "Photo",
+    editEvidenceTitle: "Edit evidence",
+    editEvidenceSubtitle: "Update the note or swap the photo for this completed task.",
+    saveChanges: "Save Changes",
+    removeEvidence: "Remove Evidence",
+    existingPhoto: "Existing photo",
+    swapPhoto: "Tap to swap photo",
+    noEvidence: "No evidence attached",
   },
   ar: {
     appName: "بيلد OS",
@@ -238,6 +245,13 @@ const translations = {
     photoAdded: "تمت إضافة الصورة",
     evidenceNote_label: "ملاحظة ميدانية",
     evidencePhoto_label: "صورة",
+    editEvidenceTitle: "تعديل الدليل",
+    editEvidenceSubtitle: "تحديث الملاحظة أو استبدال الصورة لهذه المهمة المنجزة.",
+    saveChanges: "حفظ التغييرات",
+    removeEvidence: "إزالة الدليل",
+    existingPhoto: "الصورة الحالية",
+    swapPhoto: "اضغط لاستبدال الصورة",
+    noEvidence: "لا يوجد دليل مرفق",
   },
 };
 

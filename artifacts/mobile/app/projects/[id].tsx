@@ -252,7 +252,7 @@ interface EvidenceModalProps {
   onSkip: () => void;
   onClose: () => void;
   colors: ReturnType<typeof useColors>;
-  t: (key: TranslationKey) => string;
+  t: ReturnType<typeof useI18n>["t"];
   isUploading: boolean;
 }
 
@@ -469,6 +469,259 @@ function EvidenceModal({
   );
 }
 
+interface EditEvidenceModalProps {
+  visible: boolean;
+  taskTitle: string;
+  initialNote: string;
+  initialPhotoUrl: string | null;
+  onSave: (note: string, photoUri: string | null, hasNewPhoto: boolean) => void;
+  onRemove: () => void;
+  onClose: () => void;
+  colors: ReturnType<typeof useColors>;
+  t: ReturnType<typeof useI18n>["t"];
+  isUploading: boolean;
+}
+
+function EditEvidenceModal({
+  visible,
+  taskTitle,
+  initialNote,
+  initialPhotoUrl,
+  onSave,
+  onRemove,
+  onClose,
+  colors,
+  t,
+  isUploading,
+}: EditEvidenceModalProps) {
+  const [note, setNote] = useState(initialNote);
+  const [newPhotoUri, setNewPhotoUri] = useState<string | null>(null);
+  const [removedPhoto, setRemovedPhoto] = useState(false);
+
+  React.useEffect(() => {
+    if (visible) {
+      setNote(initialNote);
+      setNewPhotoUri(null);
+      setRemovedPhoto(false);
+    }
+  }, [visible, initialNote]);
+
+  const currentPhotoDisplay = newPhotoUri ?? (removedPhoto ? null : initialPhotoUrl);
+
+  const handlePickPhoto = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      const cam = await ImagePicker.requestCameraPermissionsAsync();
+      if (!cam.granted) return;
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.7,
+        allowsEditing: true,
+        aspect: [4, 3],
+      });
+      if (!result.canceled && result.assets.length > 0) {
+        setNewPhotoUri(result.assets[0].uri);
+        setRemovedPhoto(false);
+      }
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsEditing: true,
+      aspect: [4, 3],
+    });
+    if (!result.canceled && result.assets.length > 0) {
+      setNewPhotoUri(result.assets[0].uri);
+      setRemovedPhoto(false);
+    }
+  };
+
+  const handleSave = () => {
+    onSave(note, newPhotoUri, !!newPhotoUri || removedPhoto);
+  };
+
+  const handleClose = () => {
+    onClose();
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Pressable
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }}
+          onPress={handleClose}
+        />
+        <View style={{
+          backgroundColor: colors.card,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          padding: 24,
+          paddingBottom: Platform.OS === "ios" ? 40 : 24,
+          gap: 16,
+        }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.foreground }}>
+                {t("editEvidenceTitle")}
+              </Text>
+              <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                {taskTitle}
+              </Text>
+            </View>
+            <Pressable onPress={handleClose} style={{ padding: 4 }}>
+              <Feather name="x" size={20} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+
+          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
+            {t("editEvidenceSubtitle")}
+          </Text>
+
+          <View>
+            <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.mutedForeground, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>
+              {t("evidenceNote")}
+            </Text>
+            <TextInput
+              style={{
+                backgroundColor: colors.background,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 12,
+                fontSize: 14,
+                fontFamily: "Inter_400Regular",
+                color: colors.foreground,
+                minHeight: 80,
+                textAlignVertical: "top",
+              }}
+              placeholder={t("evidenceNotePlaceholder")}
+              placeholderTextColor={colors.mutedForeground}
+              value={note}
+              onChangeText={setNote}
+              multiline
+              maxLength={500}
+            />
+          </View>
+
+          <Pressable
+            onPress={handlePickPhoto}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              backgroundColor: colors.background,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: currentPhotoDisplay ? colors.primary : colors.border,
+              padding: 12,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            {currentPhotoDisplay ? (
+              <>
+                <Image
+                  source={{ uri: currentPhotoDisplay }}
+                  style={{ width: 48, height: 48, borderRadius: 8 }}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.primary }}>
+                    {newPhotoUri ? t("photoAdded") : t("existingPhoto")}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
+                    {t("swapPhoto")}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    setNewPhotoUri(null);
+                    setRemovedPhoto(true);
+                  }}
+                  style={{ padding: 4 }}
+                  hitSlop={8}
+                >
+                  <Feather name="trash-2" size={16} color={colors.destructive} />
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <View style={{
+                  width: 40, height: 40, borderRadius: 8,
+                  backgroundColor: colors.muted,
+                  alignItems: "center", justifyContent: "center",
+                }}>
+                  <Feather name="camera" size={18} color={colors.mutedForeground} />
+                </View>
+                <Text style={{ fontSize: 14, fontFamily: "Inter_500Medium", color: colors.foreground, flex: 1 }}>
+                  {t("addPhoto")}
+                </Text>
+                <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+              </>
+            )}
+          </Pressable>
+
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
+            <Pressable
+              onPress={onRemove}
+              disabled={isUploading}
+              style={({ pressed }) => ({
+                paddingVertical: 14,
+                paddingHorizontal: 14,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.destructive + "18",
+                opacity: pressed || isUploading ? 0.7 : 1,
+                flexDirection: "row",
+                gap: 6,
+              })}
+            >
+              <Feather name="trash-2" size={14} color={colors.destructive} />
+              <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.destructive }}>
+                {t("removeEvidence")}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleSave}
+              disabled={isUploading}
+              style={({ pressed }) => ({
+                flex: 1,
+                paddingVertical: 14,
+                borderRadius: 12,
+                alignItems: "center",
+                backgroundColor: colors.primary,
+                opacity: pressed || isUploading ? 0.7 : 1,
+                flexDirection: "row",
+                justifyContent: "center",
+                gap: 8,
+              })}
+            >
+              {isUploading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Feather name="save" size={16} color="#fff" />
+              )}
+              <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" }}>
+                {isUploading ? t("uploading") : t("saveChanges")}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const projectId = Number(id);
@@ -492,6 +745,7 @@ export default function ProjectDetailScreen() {
   const [taskSaving, setTaskSaving] = useState<Record<number, boolean>>({});
 
   const [evidenceModal, setEvidenceModal] = useState<{ taskId: number; currentStatus: string; title: string } | null>(null);
+  const [editEvidenceModal, setEditEvidenceModal] = useState<{ taskId: number; note: string; photoUrl: string | null; title: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
 
@@ -653,12 +907,93 @@ export default function ProjectDetailScreen() {
   }
 
   function handleTaskTap(taskId: number, currentStatus: string, title: string) {
+    const isDone = currentStatus === "done" || currentStatus === "completed";
+    if (isDone) {
+      const localNote = localTaskNotes[taskId] ?? "";
+      const localPhoto = localTaskPhotos[taskId] ?? null;
+      const task = (tasksData ?? []).find((t) => t.id === taskId);
+      const serverNote = task?.note ?? "";
+      const serverPhoto = task?.photoUrl ?? null;
+      const note = localNote || serverNote;
+      const photoUrl = localPhoto || serverPhoto;
+      const hasEvidence = !!(note || photoUrl);
+      if (hasEvidence) {
+        setEditEvidenceModal({ taskId, note, photoUrl, title });
+        return;
+      }
+    }
     const next = nextStatus(currentStatus);
     if (next === "done") {
       setUploadError(false);
       setEvidenceModal({ taskId, currentStatus, title });
     } else {
       void applyTaskUpdate(taskId, currentStatus, next, "", null);
+    }
+  }
+
+  async function applyEvidenceEdit(
+    taskId: number,
+    note: string,
+    photoUri: string | null,
+    hasNewPhoto: boolean,
+    removeAll: boolean,
+  ) {
+    setTaskSaving((prev) => ({ ...prev, [taskId]: true }));
+    setUploadError(false);
+
+    let photoUrl: string | null | undefined = undefined;
+
+    if (removeAll) {
+      photoUrl = null;
+    } else if (photoUri) {
+      setUploading(true);
+      try {
+        photoUrl = await uploadPhoto(photoUri);
+      } catch {
+        setUploading(false);
+        setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
+        setUploadError(true);
+        return;
+      }
+      setUploading(false);
+    } else if (hasNewPhoto) {
+      photoUrl = null;
+    }
+
+    if (!removeAll) {
+      setLocalTaskNotes((prev) => ({ ...prev, [taskId]: note }));
+    } else {
+      setLocalTaskNotes((prev) => ({ ...prev, [taskId]: "" }));
+    }
+    if (photoUrl !== undefined) {
+      if (photoUrl) {
+        setLocalTaskPhotos((prev) => ({ ...prev, [taskId]: photoUrl! }));
+      } else {
+        setLocalTaskPhotos((prev) => ({ ...prev, [taskId]: "" }));
+      }
+    }
+
+    const patchData: { note?: string | null; photoUrl?: string | null } = {};
+    if (removeAll) {
+      patchData.note = "";
+      patchData.photoUrl = null;
+    } else {
+      patchData.note = note;
+      if (photoUrl !== undefined) patchData.photoUrl = photoUrl;
+    }
+
+    try {
+      await patchTask({ id: taskId, data: patchData });
+    } catch {
+      enqueue({
+        key: `task-evidence:${taskId}`,
+        type: "task",
+        resourceId: taskId,
+        data: patchData,
+        timestamp: Date.now(),
+      });
+    } finally {
+      setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
     }
   }
 
@@ -929,6 +1264,29 @@ export default function ProjectDetailScreen() {
             void applyTaskUpdate(taskId, currentStatus, "done", "", null);
           }}
           onClose={() => setEvidenceModal(null)}
+          colors={colors}
+          t={t}
+          isUploading={uploading}
+        />
+      )}
+
+      {editEvidenceModal && (
+        <EditEvidenceModal
+          visible={!!editEvidenceModal}
+          taskTitle={editEvidenceModal.title}
+          initialNote={editEvidenceModal.note}
+          initialPhotoUrl={editEvidenceModal.photoUrl}
+          onSave={(note, photoUri, hasNewPhoto) => {
+            const { taskId } = editEvidenceModal;
+            setEditEvidenceModal(null);
+            void applyEvidenceEdit(taskId, note, photoUri, hasNewPhoto, false);
+          }}
+          onRemove={() => {
+            const { taskId } = editEvidenceModal;
+            setEditEvidenceModal(null);
+            void applyEvidenceEdit(taskId, "", null, false, true);
+          }}
+          onClose={() => setEditEvidenceModal(null)}
           colors={colors}
           t={t}
           isUploading={uploading}

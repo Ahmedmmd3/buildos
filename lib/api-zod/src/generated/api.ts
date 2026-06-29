@@ -342,8 +342,8 @@ export const UpdateTaskBody = zod.object({
   "priority": zod.string().optional(),
   "assignee": zod.string().optional(),
   "dueDate": zod.string().optional(),
-  "note": zod.string().optional(),
-  "photoUrl": zod.string().optional()
+  "note": zod.string().nullable().optional(),
+  "photoUrl": zod.string().nullable().optional()
 })
 
 export const UpdateTaskResponse = zod.object({

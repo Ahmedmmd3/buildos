@@ -165,8 +165,8 @@ export interface TaskUpdate {
   priority?: string;
   assignee?: string;
   dueDate?: string;
-  note?: string;
-  photoUrl?: string;
+  note?: string | null;
+  photoUrl?: string | null;
 }
 
 export interface ServiceType {
