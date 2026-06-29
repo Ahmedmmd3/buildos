@@ -743,6 +743,7 @@ export default function ProjectDetailScreen() {
   const [localTaskNotes, setLocalTaskNotes] = useState<Record<number, string>>({});
   const [localTaskPhotos, setLocalTaskPhotos] = useState<Record<number, string>>({});
   const [taskSaving, setTaskSaving] = useState<Record<number, boolean>>({});
+  const [photoLoadErrors, setPhotoLoadErrors] = useState<Record<number, boolean>>({});
 
   const [evidenceModal, setEvidenceModal] = useState<{ taskId: number; currentStatus: string; title: string } | null>(null);
   const [editEvidenceModal, setEditEvidenceModal] = useState<{ taskId: number; note: string; photoUrl: string | null; title: string } | null>(null);
@@ -1024,7 +1025,10 @@ export default function ProjectDetailScreen() {
     }
 
     if (note) setLocalTaskNotes((prev) => ({ ...prev, [taskId]: note }));
-    if (photoUrl) setLocalTaskPhotos((prev) => ({ ...prev, [taskId]: photoUrl! }));
+    if (photoUrl) {
+      setLocalTaskPhotos((prev) => ({ ...prev, [taskId]: photoUrl! }));
+      setPhotoLoadErrors((prev) => ({ ...prev, [taskId]: false }));
+    }
 
     try {
       await patchTask({
@@ -1217,11 +1221,33 @@ export default function ProjectDetailScreen() {
                         </View>
                       ) : null}
                       {isDone && displayPhoto ? (
-                        <Image
-                          source={{ uri: displayPhoto }}
-                          style={{ width: "100%", height: 120, borderRadius: 8 }}
-                          resizeMode="cover"
-                        />
+                        photoLoadErrors[task.id] ? (
+                          <View style={{
+                            width: "100%",
+                            height: 80,
+                            borderRadius: 8,
+                            backgroundColor: colors.destructive + "18",
+                            borderWidth: 1,
+                            borderColor: colors.destructive + "44",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexDirection: "row",
+                            gap: 8,
+                            padding: 12,
+                          }}>
+                            <Feather name="image" size={16} color={colors.destructive} />
+                            <Text style={{ fontSize: 12, color: colors.destructive, fontFamily: "Inter_500Medium", flex: 1 }}>
+                              Photo could not be loaded
+                            </Text>
+                          </View>
+                        ) : (
+                          <Image
+                            source={{ uri: displayPhoto }}
+                            style={{ width: "100%", height: 120, borderRadius: 8 }}
+                            resizeMode="cover"
+                            onError={() => setPhotoLoadErrors((prev) => ({ ...prev, [task.id]: true }))}
+                          />
+                        )
                       ) : null}
                     </View>
                     <View style={{ gap: 4, alignItems: "flex-end" }}>
