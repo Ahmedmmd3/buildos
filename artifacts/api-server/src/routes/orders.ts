@@ -10,19 +10,29 @@ const router: IRouter = Router();
 
 const ORDER_ROLES = ["admin", "contractor", "supplier"] as const;
 
-router.get("/orders", async (_req, res) => {
-  const rows = await db.select().from(orders).orderBy(desc(orders.createdAt));
+router.get("/orders", requireAuth, async (req, res) => {
+  let rows = await db.select().from(orders).orderBy(desc(orders.createdAt));
+  if (req.user!.role === "supplier") {
+    rows = rows.filter((r) => r.supplierName === req.user!.name);
+  }
   res.json(rows);
 });
 
-router.get("/orders/:id/items", async (req, res) => {
+router.get("/orders/:id/items", requireAuth, async (req, res) => {
   const id = parseId(req.params.id as string);
   if (id === null) { res.status(400).json({ error: "Invalid order id" }); return; }
+  if (req.user!.role === "supplier") {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    if (!order || order.supplierName !== req.user!.name) {
+      res.status(403).json({ error: "You do not have permission to view this order" });
+      return;
+    }
+  }
   const rows = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
   res.json(rows);
 });
 
-router.get("/orders/:id/history", async (req, res) => {
+router.get("/orders/:id/history", requireAuth, async (req, res) => {
   const id = parseId(req.params.id as string);
   if (id === null) { res.status(400).json({ error: "Invalid order id" }); return; }
   res.json([]);

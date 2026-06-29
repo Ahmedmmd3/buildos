@@ -19,6 +19,7 @@ export const projects = pgTable("projects", {
   budget: doublePrecision("budget").notNull().default(0),
   spent: doublePrecision("spent").notNull().default(0),
   clientName: text("client_name").notNull(),
+  clientId: integer("client_id"),
   location: text("location").notNull(),
   startDate: text("start_date"),
   endDate: text("end_date"),

@@ -1,4 +1,5 @@
 - [BuildOS auth architecture](auth-architecture.md) — server-side httpOnly signed-cookie sessions (HMAC, no jsonwebtoken); requireAuth+requireRole on every mutating route, roles aligned to ROLE_ACCESS.
+- [Project clientId migration](project-client-id.md) — projects.clientId (nullable int) added June 2026; legacy rows stay null (company names, not user names); filter uses clientId with clientName fallback; new projects auto-populate via req.user.id (client) or users lookup (admin).
 - [Engineer role rules](engineer-role-rules.md) — engineer has no invoices/financial; dashboard hides revenue+spend; can edit project progress (slider), upload CAD files, manage service types (POST/PATCH /service-types).
 - [Storage CAD support](storage-cad.md) — allowed types include CAD MIME types + extension-check for application/octet-stream; max 100MB; CAD extensions: dwg,dxf,dwf,ifc,rvt,nwd,step,stp,iges,igs,stl,skp,pln.
 - [Landing page](landing-page.md) — complete public landing at `/`; all components in src/components/landing/; useGate() in lib/gate.tsx gates actions; curated content in lib/content.ts with showcase images in public/showcase/.
