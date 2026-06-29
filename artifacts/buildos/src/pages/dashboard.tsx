@@ -323,12 +323,14 @@ export default function Dashboard() {
   const isClient = role === "client";
   const isEngineer = role === "engineer";
   const isContractor = role === "contractor";
-  const { data: summary, isLoading } = useGetDashboardSummary();
+  const { data: summary, isLoading: summaryLoading } = useGetDashboardSummary();
   const { data: revenue } = useGetRevenueSeries();
-  const { data: statusBreakdown } = useGetProjectStatusBreakdown();
+  const { data: statusBreakdown, isLoading: statusLoading } = useGetProjectStatusBreakdown();
   const { data: procurement } = useGetProcurementByCategory();
-  const { data: activity } = useListActivity();
-  const { data: contracts } = useListContracts();
+  const { data: activity, isLoading: activityLoading } = useListActivity();
+  const { data: contracts, isLoading: contractsLoading } = useListContracts();
+
+  const isLoading = summaryLoading || statusLoading || activityLoading || contractsLoading;
 
   if (isLoading) {
     return (
