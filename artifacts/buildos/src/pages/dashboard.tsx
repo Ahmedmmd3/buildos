@@ -559,7 +559,10 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-6">{t("noData")}</p>
+              <div className="flex flex-col items-center py-6 text-muted-foreground">
+                <FileText className="w-8 h-8 mb-2 opacity-40" />
+                <p className="text-sm">{t("noRecentContracts")}</p>
+              </div>
             )}
 
             <div className="pt-2">
@@ -595,7 +598,10 @@ export default function Dashboard() {
                 </div>
               ))
             ) : (
-              <p className="text-muted-foreground text-sm">{t("noData")}</p>
+              <div className="flex flex-col items-center py-6 text-muted-foreground">
+                <ClipboardList className="w-8 h-8 mb-2 opacity-40" />
+                <p className="text-sm">{t("noProjectStatus")}</p>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -619,7 +625,10 @@ export default function Dashboard() {
                 </div>
               ))
             ) : (
-              <p className="text-muted-foreground text-sm">{t("noData")}</p>
+              <div className="flex flex-col items-center py-6 text-muted-foreground">
+                <Activity className="w-8 h-8 mb-2 opacity-40" />
+                <p className="text-sm">{t("noRecentActivity")}</p>
+              </div>
             )}
           </CardContent>
         </Card>
