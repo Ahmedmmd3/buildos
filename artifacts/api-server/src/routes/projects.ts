@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, projects, tasks } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, isNull, and } from "drizzle-orm";
 import {
   CreateProjectBody,
   UpdateProjectBody,
@@ -57,7 +57,9 @@ router.patch("/projects/:id", requireAuth, requireRole(...PROJECT_ROLES), async 
 
 router.delete("/projects/:id", requireAuth, requireRole("admin", "client"), async (req, res) => {
   const id = Number(req.params.id);
-  await db.delete(tasks).where(eq(tasks.projectId, id));
+  await db.update(tasks).set({ deletedAt: new Date() }).where(
+    and(eq(tasks.projectId, id), isNull(tasks.deletedAt))
+  );
   await db.delete(projects).where(eq(projects.id, id));
   res.status(204).send();
 });
@@ -67,7 +69,7 @@ router.get("/projects/:id/tasks", async (req, res) => {
   const rows = await db
     .select()
     .from(tasks)
-    .where(eq(tasks.projectId, id))
+    .where(and(eq(tasks.projectId, id), isNull(tasks.deletedAt)))
     .orderBy(desc(tasks.createdAt));
   res.json(rows);
 });

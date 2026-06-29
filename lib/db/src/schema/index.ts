@@ -40,6 +40,7 @@ export const tasks = pgTable("tasks", {
   noteUpdatedAt: timestamp("note_updated_at"),
   photoUpdatedAt: timestamp("photo_updated_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 });
 
 export const taskEvidenceLog = pgTable("task_evidence_log", {

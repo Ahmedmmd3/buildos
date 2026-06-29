@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, tasks, taskEvidenceLog } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, isNull } from "drizzle-orm";
 import { CreateTaskBody, UpdateTaskBody } from "@workspace/api-zod";
 import { requireAuth, requireRole } from "../middlewares/auth";
 import { sendPushNotifications, getTokensForNames } from "../lib/pushNotifications";
@@ -10,7 +10,11 @@ const router: IRouter = Router();
 const TASK_ROLES = ["admin", "client", "engineer", "contractor"] as const;
 
 router.get("/tasks", async (_req, res) => {
-  const rows = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+  const rows = await db
+    .select()
+    .from(tasks)
+    .where(isNull(tasks.deletedAt))
+    .orderBy(desc(tasks.createdAt));
   res.json(rows);
 });
 
@@ -42,7 +46,7 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
   const body = UpdateTaskBody.parse(req.body);
 
   const [existing] = await db.select().from(tasks).where(eq(tasks.id, id));
-  if (!existing) {
+  if (!existing || existing.deletedAt !== null) {
     res.status(404).json({ error: "Task not found" });
     return;
   }
@@ -55,11 +59,11 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
 
   if ("note" in body && body.note !== existing.note) {
     updates.noteUpdatedAt = now;
-    logEntries.push({ field: "note", oldValue: existing.note ?? null, newValue: body.note ?? null });
+    logEntries.push({ field: "note", oldValue: existing.note ?? null, newValue: (body.note as string | null | undefined) ?? null });
   }
   if ("photoUrl" in body && body.photoUrl !== existing.photoUrl) {
     updates.photoUpdatedAt = now;
-    logEntries.push({ field: "photoUrl", oldValue: existing.photoUrl ?? null, newValue: body.photoUrl ?? null });
+    logEntries.push({ field: "photoUrl", oldValue: existing.photoUrl ?? null, newValue: (body.photoUrl as string | null | undefined) ?? null });
   }
 
   const [row] = await db
@@ -101,9 +105,10 @@ router.get("/tasks/:id/evidence-log", requireAuth, requireRole("admin", "enginee
   const id = Number(req.params.id);
   const role = req.user!.role;
 
+  const [task] = await db.select().from(tasks).where(eq(tasks.id, id));
+
   if (role === "engineer") {
-    const [task] = await db.select().from(tasks).where(eq(tasks.id, id));
-    if (!task) {
+    if (!task || task.deletedAt !== null) {
       res.status(404).json({ error: "Task not found" });
       return;
     }
@@ -126,9 +131,14 @@ router.get("/tasks/:id/evidence-log", requireAuth, requireRole("admin", "enginee
   }
 });
 
-router.delete("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, res) => {
+router.delete("/tasks/:id", requireAuth, requireRole("admin"), async (req, res) => {
   const id = Number(req.params.id);
-  await db.delete(tasks).where(eq(tasks.id, id));
+  const [existing] = await db.select().from(tasks).where(eq(tasks.id, id));
+  if (!existing) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+  await db.update(tasks).set({ deletedAt: new Date() }).where(eq(tasks.id, id));
   res.status(204).send();
 });
 
