@@ -77,6 +77,16 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
     }
   }, [taskId]);
 
+  const POLL_MS = 30_000;
+
+  useEffect(() => {
+    if (!open) return;
+    const id = setInterval(() => {
+      fetchHistory(true);
+    }, POLL_MS);
+    return () => clearInterval(id);
+  }, [open, fetchHistory]);
+
   const effectiveKey = cacheKey != null ? String(cacheKey) : (lastUpdatedAt ?? undefined);
 
   const isMounted = useRef(false);
