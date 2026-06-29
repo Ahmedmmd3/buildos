@@ -314,6 +314,39 @@ describe("EvidenceHistoryPanel", () => {
     expect(screen.queryByTestId("evidence-history-error")).toBeNull();
   });
 
+  it("does not call fetch a second time when refresh button is pressed while a fetch is already in flight", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-refresh")).toBeTruthy();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    let resolveSecondFetch!: (value: Response) => void;
+    const neverResolvedFetch = new Promise<Response>((resolve) => {
+      resolveSecondFetch = resolve;
+    });
+    fetchSpy.mockReturnValueOnce(neverResolvedFetch);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-refresh"));
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-refresh"));
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    resolveSecondFetch(makeResponse(200, []));
+  });
+
   it("re-fetches in the background when re-opened after 60 s", async () => {
     jest.useFakeTimers();
     fetchSpy.mockResolvedValue(makeResponse(200, []));
