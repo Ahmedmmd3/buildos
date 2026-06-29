@@ -756,7 +756,7 @@ export default function ProjectDetailScreen() {
 
   const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
-  const { pendingCount, isSyncing, enqueue } = useOfflineQueue({
+  const { pendingCount, pendingKeys, isSyncing, enqueue } = useOfflineQueue({
     patchProject: ({ id: rid, data }) => patchProject({ id: rid, data }),
     patchTask: ({ id: rid, data }) => patchTask({ id: rid, data }),
     baseUrl,
@@ -943,6 +943,7 @@ export default function ProjectDetailScreen() {
     setUploadError(false);
 
     let photoUrl: string | null | undefined = undefined;
+    let photoUploadFailed = false;
 
     if (removeAll) {
       photoUrl = null;
@@ -951,16 +952,16 @@ export default function ProjectDetailScreen() {
       try {
         photoUrl = await uploadPhoto(photoUri);
       } catch {
-        setUploading(false);
-        setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
+        // Photo upload failed — remember this so we can still save the note.
+        photoUploadFailed = true;
         setUploadError(true);
-        return;
       }
       setUploading(false);
     } else if (hasNewPhoto) {
       photoUrl = null;
     }
 
+    // Apply optimistic local state — note always, photo only when upload succeeded.
     if (!removeAll) {
       setLocalTaskNotes((prev) => ({ ...prev, [taskId]: note }));
     } else {
@@ -974,13 +975,27 @@ export default function ProjectDetailScreen() {
       }
     }
 
+    // Build patch payload — omit photo when the upload failed so the note can
+    // still be queued and synced independently.
     const patchData: { note?: string | null; photoUrl?: string | null } = {};
     if (removeAll) {
       patchData.note = "";
       patchData.photoUrl = null;
     } else {
       patchData.note = note;
-      if (photoUrl !== undefined) patchData.photoUrl = photoUrl;
+      if (!photoUploadFailed && photoUrl !== undefined) {
+        patchData.photoUrl = photoUrl;
+      }
+    }
+
+    // If there is nothing left to sync (photo failed and note is empty), stop.
+    const hasPayload =
+      patchData.note !== undefined ||
+      patchData.photoUrl !== undefined;
+
+    if (!hasPayload) {
+      setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
+      return;
     }
 
     try {
@@ -1172,7 +1187,10 @@ export default function ProjectDetailScreen() {
                 const taskTitle = language === "ar" && task.titleAr ? task.titleAr : task.titleEn;
                 const effectiveStatus = localTaskStatuses[task.id] ?? task.status;
                 const isSaving = taskSaving[task.id] ?? false;
-                const isPending = !isSaving && pendingCount > 0;
+                const isPending =
+                  !isSaving &&
+                  (pendingKeys.has(`task:${task.id}`) ||
+                    pendingKeys.has(`task-evidence:${task.id}`));
                 const iconName = taskStatusIcon(effectiveStatus);
                 const iconColor =
                   effectiveStatus === "done" || effectiveStatus === "completed"

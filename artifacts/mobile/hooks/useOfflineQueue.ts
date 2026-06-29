@@ -191,8 +191,12 @@ export function useOfflineQueue({ patchProject, patchTask, baseUrl }: UseOffline
     });
   }, []);
 
+  /** Set of dedup keys currently waiting in the queue. */
+  const pendingKeys = new Set(queue.map((item) => item.key));
+
   return {
     pendingCount: queue.length,
+    pendingKeys,
     isSyncing,
     enqueue,
     drainQueue,
