@@ -289,6 +289,22 @@ export default function DashboardScreen() {
         </View>
       </View>
 
+      {recentProjects.length === 0 && (!activity || activity.length === 0) && (
+        <View style={{ alignItems: "center", justifyContent: "center", paddingTop: 48, paddingHorizontal: 32 }}>
+          <Feather name="inbox" size={44} color={colors.mutedForeground} />
+          <Text style={{
+            color: colors.mutedForeground,
+            fontFamily: "Inter_400Regular",
+            fontSize: 14,
+            marginTop: 14,
+            textAlign: "center",
+            lineHeight: 22,
+          }}>
+            {t("noDashboardData")}
+          </Text>
+        </View>
+      )}
+
       {recentProjects.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("projects")}</Text>
