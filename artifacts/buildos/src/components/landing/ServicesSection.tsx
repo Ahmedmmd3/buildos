@@ -58,11 +58,9 @@ export function ServicesSection() {
   const bi = (v: { en: string; ar: string }) => (lang === "ar" ? v.ar : v.en);
 
   const openDialog = (s: ServiceContent) => {
-    gate(() => {
-      setActive(s);
-      setShowSignInPrompt(false);
-      setForm({ clientName: user?.name ?? "", phone: "", notes: "" });
-    });
+    setActive(s);
+    setShowSignInPrompt(false);
+    setForm({ clientName: user?.name ?? "", phone: "", notes: "" });
   };
 
   const closeDialog = () => {

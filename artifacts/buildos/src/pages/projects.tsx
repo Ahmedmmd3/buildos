@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant, riskLabel } from "@/lib/labels";
-import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save, ClipboardList } from "lucide-react";
+import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save, ClipboardList, FolderOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ProjectTasksSheet } from "@/components/projects/ProjectTasksSheet";
 
