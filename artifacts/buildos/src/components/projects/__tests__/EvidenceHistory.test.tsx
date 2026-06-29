@@ -367,6 +367,80 @@ describe("EvidenceHistory", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("re-fetches when lastUpdatedAt changes while the panel is open", async () => {
+    const firstEntries = [
+      { id: 1, field: "note", newValue: "Initial note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Alice" },
+    ];
+    const secondEntries = [
+      { id: 1, field: "note", newValue: "Initial note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Alice" },
+      { id: 2, field: "note", newValue: "Updated note", changedAt: "2026-06-02T11:00:00.000Z", changedBy: "Alice" },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, firstEntries))
+      .mockResolvedValueOnce(makeResponse(200, secondEntries));
+
+    const { rerender } = render(
+      <EvidenceHistory taskId={TASK_ID} lastUpdatedAt="2026-06-01T10:00:00.000Z" t={t} lang={lang} />,
+    );
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText('"Initial note"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <EvidenceHistory taskId={TASK_ID} lastUpdatedAt="2026-06-02T11:00:00.000Z" t={t} lang={lang} />,
+    );
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(screen.getByText('"Updated note"')).toBeInTheDocument();
+    });
+  });
+
+  it("invalidates cache when lastUpdatedAt changes while the panel is closed, re-fetches on next open", async () => {
+    const firstEntries = [
+      { id: 1, field: "note", newValue: "Old note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Bob" },
+    ];
+    const secondEntries = [
+      { id: 1, field: "note", newValue: "Old note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Bob" },
+      { id: 2, field: "note", newValue: "New note", changedAt: "2026-06-03T09:00:00.000Z", changedBy: "Bob" },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, firstEntries))
+      .mockResolvedValueOnce(makeResponse(200, secondEntries));
+
+    const { rerender } = render(
+      <EvidenceHistory taskId={TASK_ID} lastUpdatedAt="2026-06-01T10:00:00.000Z" t={t} lang={lang} />,
+    );
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText('"Old note"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(btn);
+    expect(screen.queryByText('"Old note"')).not.toBeInTheDocument();
+
+    rerender(
+      <EvidenceHistory taskId={TASK_ID} lastUpdatedAt="2026-06-03T09:00:00.000Z" t={t} lang={lang} />,
+    );
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText('"New note"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
   it("re-fetches when panel is reopened after a previous error (toggle guard)", async () => {
     const entries = [
       {

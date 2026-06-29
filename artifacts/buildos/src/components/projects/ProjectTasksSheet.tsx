@@ -184,7 +184,17 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
 
                         {/* Admin + engineer: edit history toggle */}
                         {canViewHistory && (
-                          <EvidenceHistory taskId={task.id} t={t} lang={lang} />
+                          <EvidenceHistory
+                            taskId={task.id}
+                            lastUpdatedAt={
+                              [task.noteUpdatedAt, task.photoUpdatedAt]
+                                .filter(Boolean)
+                                .sort()
+                                .pop() ?? null
+                            }
+                            t={t}
+                            lang={lang}
+                          />
                         )}
                       </div>
                     )}

@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import type { TaskEvidenceLogEntry } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, History, ChevronDown, ChevronUp } from "lucide-react";
 
 export interface EvidenceHistoryProps {
   taskId: number;
+  lastUpdatedAt?: string | null;
   t: (k: string) => string;
   lang: string;
 }
@@ -23,13 +24,16 @@ function formatDate(iso: string | null | undefined, lang: string): string {
   }
 }
 
-export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
+export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHistoryProps) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<TaskEvidenceLogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<HistoryError>(null);
 
-  const fetchHistory = async () => {
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  const fetchHistory = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -46,7 +50,21 @@ export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [taskId]);
+
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    if (!isMounted.current) {
+      isMounted.current = true;
+      return;
+    }
+    setLog(null);
+    setError(null);
+    if (openRef.current) {
+      fetchHistory();
+    }
+  }, [lastUpdatedAt, fetchHistory]);
 
   const toggle = async () => {
     const nowOpen = !open;
