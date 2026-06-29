@@ -30,6 +30,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useI18n, type TranslationKey } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
 import { useOfflineQueue } from "@/hooks/useOfflineQueue";
+import { EvidenceHistoryPanel } from "@/components/EvidenceHistoryPanel";
 
 const STATUS_CYCLE: Record<string, string> = {
   todo: "in-progress",
@@ -499,6 +500,10 @@ interface EditEvidenceModalProps {
   t: ReturnType<typeof useI18n>["t"];
   isUploading: boolean;
   hideRemove?: boolean;
+  taskId: number;
+  token: string | null;
+  baseUrl: string;
+  language: string;
 }
 
 function EditEvidenceModal({
@@ -513,6 +518,10 @@ function EditEvidenceModal({
   t,
   isUploading,
   hideRemove = false,
+  taskId,
+  token,
+  baseUrl,
+  language,
 }: EditEvidenceModalProps) {
   const [note, setNote] = useState(initialNote);
   const [newPhotoUri, setNewPhotoUri] = useState<string | null>(null);
@@ -688,6 +697,15 @@ function EditEvidenceModal({
               </>
             )}
           </Pressable>
+
+          <EvidenceHistoryPanel
+            taskId={taskId}
+            token={token}
+            baseUrl={baseUrl}
+            t={t}
+            language={language}
+            colors={colors}
+          />
 
           <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
             {!hideRemove && (
@@ -1389,6 +1407,10 @@ export default function ProjectDetailScreen() {
           colors={colors}
           t={t}
           isUploading={uploading}
+          taskId={editEvidenceModal.taskId}
+          token={token}
+          baseUrl={baseUrl}
+          language={language}
         />
       )}
 
@@ -1409,6 +1431,10 @@ export default function ProjectDetailScreen() {
           colors={colors}
           t={t}
           isUploading={uploading}
+          taskId={addEvidenceModal.taskId}
+          token={token}
+          baseUrl={baseUrl}
+          language={language}
         />
       )}
     </>
