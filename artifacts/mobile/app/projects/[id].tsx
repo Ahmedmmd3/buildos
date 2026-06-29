@@ -1254,48 +1254,62 @@ export default function ProjectDetailScreen() {
                     <View style={{ flex: 1, gap: 6 }}>
                       <Text style={styles.taskTitle} numberOfLines={2}>{taskTitle}</Text>
                       {isDone && displayNote ? (
-                        <View style={{
-                          flexDirection: "row",
-                          alignItems: "flex-start",
-                          gap: 6,
-                          backgroundColor: colors.muted,
-                          borderRadius: 8,
-                          padding: 8,
-                        }}>
-                          <Feather name="file-text" size={12} color={colors.mutedForeground} style={{ marginTop: 1 }} />
-                          <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", flex: 1 }} numberOfLines={3}>
-                            {displayNote}
-                          </Text>
+                        <View>
+                          <View style={{
+                            flexDirection: "row",
+                            alignItems: "flex-start",
+                            gap: 6,
+                            backgroundColor: colors.muted,
+                            borderRadius: 8,
+                            padding: 8,
+                          }}>
+                            <Feather name="file-text" size={12} color={colors.mutedForeground} style={{ marginTop: 1 }} />
+                            <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", flex: 1 }} numberOfLines={3}>
+                              {displayNote}
+                            </Text>
+                          </View>
+                          {task.noteUpdatedAt ? (
+                            <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                              {t("lastEdited")}: {new Date(task.noteUpdatedAt).toLocaleString(language === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                            </Text>
+                          ) : null}
                         </View>
                       ) : null}
                       {isDone && displayPhoto ? (
-                        photoLoadErrors[task.id] ? (
-                          <View style={{
-                            width: "100%",
-                            height: 80,
-                            borderRadius: 8,
-                            backgroundColor: colors.destructive + "18",
-                            borderWidth: 1,
-                            borderColor: colors.destructive + "44",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexDirection: "row",
-                            gap: 8,
-                            padding: 12,
-                          }}>
-                            <Feather name="image" size={16} color={colors.destructive} />
-                            <Text style={{ fontSize: 12, color: colors.destructive, fontFamily: "Inter_500Medium", flex: 1 }}>
-                              Photo could not be loaded
+                        <View>
+                          {photoLoadErrors[task.id] ? (
+                            <View style={{
+                              width: "100%",
+                              height: 80,
+                              borderRadius: 8,
+                              backgroundColor: colors.destructive + "18",
+                              borderWidth: 1,
+                              borderColor: colors.destructive + "44",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexDirection: "row",
+                              gap: 8,
+                              padding: 12,
+                            }}>
+                              <Feather name="image" size={16} color={colors.destructive} />
+                              <Text style={{ fontSize: 12, color: colors.destructive, fontFamily: "Inter_500Medium", flex: 1 }}>
+                                Photo could not be loaded
+                              </Text>
+                            </View>
+                          ) : (
+                            <Image
+                              source={{ uri: displayPhoto }}
+                              style={{ width: "100%", height: 120, borderRadius: 8 }}
+                              resizeMode="cover"
+                              onError={() => setPhotoLoadErrors((prev) => ({ ...prev, [task.id]: true }))}
+                            />
+                          )}
+                          {task.photoUpdatedAt ? (
+                            <Text style={{ fontSize: 10, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
+                              {t("lastEdited")}: {new Date(task.photoUpdatedAt).toLocaleString(language === "ar" ? "ar-SA" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
                             </Text>
-                          </View>
-                        ) : (
-                          <Image
-                            source={{ uri: displayPhoto }}
-                            style={{ width: "100%", height: 120, borderRadius: 8 }}
-                            resizeMode="cover"
-                            onError={() => setPhotoLoadErrors((prev) => ({ ...prev, [task.id]: true }))}
-                          />
-                        )
+                          ) : null}
+                        </View>
                       ) : null}
                     </View>
                     <View style={{ gap: 4, alignItems: "flex-end" }}>

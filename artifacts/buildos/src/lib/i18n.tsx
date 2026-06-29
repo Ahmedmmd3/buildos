@@ -483,6 +483,13 @@ const translations = {
     expandPhoto: "Click to expand",
     photoCouldNotLoad: "Photo could not be loaded",
     closeTasks: "Close",
+    evidenceLastModified: "Last modified",
+    evidenceEditHistory: "Edit History",
+    evidenceHistoryEmpty: "No edits recorded",
+    evidenceChangedBy: "by",
+    evidenceFieldNote: "note",
+    evidenceFieldPhoto: "photo",
+    evidenceRemoved: "(removed)",
   },
   ar: {
     // Brand
@@ -957,6 +964,13 @@ const translations = {
     expandPhoto: "انقر للتكبير",
     photoCouldNotLoad: "تعذّر تحميل الصورة",
     closeTasks: "إغلاق",
+    evidenceLastModified: "آخر تعديل",
+    evidenceEditHistory: "سجل التعديلات",
+    evidenceHistoryEmpty: "لا توجد تعديلات مسجلة",
+    evidenceChangedBy: "بواسطة",
+    evidenceFieldNote: "الملاحظة",
+    evidenceFieldPhoto: "الصورة",
+    evidenceRemoved: "(تم الحذف)",
   }
 };
 

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, tasks } from "@workspace/db";
+import { db, tasks, taskEvidenceLog } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { CreateTaskBody, UpdateTaskBody } from "@workspace/api-zod";
 import { requireAuth, requireRole } from "../middlewares/auth";
@@ -42,16 +42,38 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
   const body = UpdateTaskBody.parse(req.body);
 
   const [existing] = await db.select().from(tasks).where(eq(tasks.id, id));
-
-  const [row] = await db
-    .update(tasks)
-    .set(body)
-    .where(eq(tasks.id, id))
-    .returning();
-  if (!row) {
+  if (!existing) {
     res.status(404).json({ error: "Task not found" });
     return;
   }
+
+  const now = new Date();
+  const changedBy = (req as any).session?.user?.name ?? null;
+
+  const updates: Record<string, unknown> = { ...body };
+  const logEntries: Array<{ field: string; oldValue: string | null; newValue: string | null }> = [];
+
+  if ("note" in body && body.note !== existing.note) {
+    updates.noteUpdatedAt = now;
+    logEntries.push({ field: "note", oldValue: existing.note ?? null, newValue: body.note ?? null });
+  }
+  if ("photoUrl" in body && body.photoUrl !== existing.photoUrl) {
+    updates.photoUpdatedAt = now;
+    logEntries.push({ field: "photoUrl", oldValue: existing.photoUrl ?? null, newValue: body.photoUrl ?? null });
+  }
+
+  const [row] = await db
+    .update(tasks)
+    .set(updates)
+    .where(eq(tasks.id, id))
+    .returning();
+
+  if (logEntries.length > 0) {
+    await db.insert(taskEvidenceLog).values(
+      logEntries.map((e) => ({ taskId: id, field: e.field, oldValue: e.oldValue, newValue: e.newValue, changedBy, changedAt: now }))
+    );
+  }
+
   res.json(row);
 
   const newAssignee = body.assignee;
@@ -73,6 +95,16 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
       }
     })();
   }
+});
+
+router.get("/tasks/:id/evidence-log", requireAuth, requireRole("admin"), async (req, res) => {
+  const id = Number(req.params.id);
+  const rows = await db
+    .select()
+    .from(taskEvidenceLog)
+    .where(eq(taskEvidenceLog.taskId, id))
+    .orderBy(desc(taskEvidenceLog.changedAt));
+  res.json(rows);
 });
 
 router.delete("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, res) => {

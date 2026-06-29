@@ -135,6 +135,7 @@ const translations = {
     addEvidenceTitle: "Add evidence",
     addEvidenceSubtitle: "Attach a note or photo to document this completed task.",
     saveEvidence: "Save Evidence",
+    lastEdited: "Last edited",
   },
   ar: {
     appName: "بيلد OS",
@@ -258,6 +259,7 @@ const translations = {
     addEvidenceTitle: "إضافة دليل",
     addEvidenceSubtitle: "أرفق ملاحظة أو صورة لتوثيق هذه المهمة المنجزة.",
     saveEvidence: "حفظ الدليل",
+    lastEdited: "آخر تعديل",
   },
 };
 

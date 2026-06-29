@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { useListProjectTasks } from "@workspace/api-client-react";
+import { useListProjectTasks, getListProjectTasksQueryKey } from "@workspace/api-client-react";
+import type { TaskEvidenceLogEntry } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import {
   Sheet,
   SheetContent,
@@ -11,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { FileText, Image, CheckCircle2, Circle, Clock, ImageOff } from "lucide-react";
+import { FileText, Image, CheckCircle2, Circle, Clock, ImageOff, History, ChevronDown, ChevronUp } from "lucide-react";
 
 interface Props {
   open: boolean;
@@ -42,10 +44,111 @@ function taskStatusVariant(status: string): "default" | "secondary" | "outline" 
   return "outline";
 }
 
+function formatDate(iso: string | null | undefined, lang: string): string {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString(lang === "ar" ? "ar-SA" : "en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+interface EvidenceHistoryProps {
+  taskId: number;
+  t: (k: any) => string;
+  lang: string;
+}
+
+function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
+  const [open, setOpen] = useState(false);
+  const [log, setLog] = useState<TaskEvidenceLogEntry[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const toggle = async () => {
+    if (!open && log === null) {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
+        if (res.ok) {
+          setLog(await res.json());
+        } else {
+          setLog([]);
+        }
+      } catch {
+        setLog([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    setOpen((v) => !v);
+  };
+
+  return (
+    <div className="pt-1">
+      <button
+        type="button"
+        onClick={toggle}
+        className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors font-medium uppercase tracking-wide"
+      >
+        <History className="w-3 h-3" />
+        {t("evidenceEditHistory")}
+        {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+      </button>
+
+      {open && (
+        <div className="mt-2 space-y-2">
+          {loading ? (
+            <Skeleton className="h-8 w-full" />
+          ) : !log?.length ? (
+            <p className="text-[11px] text-muted-foreground italic">{t("evidenceHistoryEmpty")}</p>
+          ) : (
+            log.map((entry) => {
+              const fieldLabel = entry.field === "note" ? t("evidenceFieldNote") : t("evidenceFieldPhoto");
+              const newVal = entry.newValue ? (
+                entry.field === "photoUrl" ? (
+                  <span className="italic">[photo]</span>
+                ) : (
+                  <span className="font-medium">"{entry.newValue}"</span>
+                )
+              ) : (
+                <span className="italic text-destructive">{t("evidenceRemoved")}</span>
+              );
+              return (
+                <div key={entry.id} className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground space-y-0.5">
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className="font-medium text-foreground capitalize">{fieldLabel}</span>
+                    <span>→</span>
+                    <span>{newVal}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Clock className="w-2.5 h-2.5" />
+                    <span>{formatDate(entry.changedAt, lang)}</span>
+                    {entry.changedBy && (
+                      <>
+                        <span>·</span>
+                        <span>{t("evidenceChangedBy")} {entry.changedBy}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Props) {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { data: tasks, isLoading } = useListProjectTasks(projectId, {
-    query: { enabled: open },
+    query: { enabled: open, queryKey: getListProjectTasksQueryKey(projectId) },
   });
   const [expandedPhoto, setExpandedPhoto] = useState<string | null>(null);
   const [photoErrors, setPhotoErrors] = useState<Record<number, boolean>>({});
@@ -103,11 +206,17 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                         {task.note && (
                           <div className="flex items-start gap-2 rounded-md bg-muted/50 px-3 py-2">
                             <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
                                 {t("fieldNote")}
                               </p>
                               <p className="text-sm leading-relaxed break-words">{task.note}</p>
+                              {task.noteUpdatedAt && (
+                                <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+                                  <Clock className="w-2.5 h-2.5" />
+                                  {t("evidenceLastModified")}: {formatDate(task.noteUpdatedAt, lang)}
+                                </p>
+                              )}
                             </div>
                           </div>
                         )}
@@ -149,7 +258,18 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                                 </div>
                               </button>
                             )}
+                            {task.photoUpdatedAt && (
+                              <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+                                <Clock className="w-2.5 h-2.5" />
+                                {t("evidenceLastModified")}: {formatDate(task.photoUpdatedAt, lang)}
+                              </p>
+                            )}
                           </div>
+                        )}
+
+                        {/* Admin-only: edit history toggle */}
+                        {isAdmin && (
+                          <EvidenceHistory taskId={task.id} t={t} lang={lang} />
                         )}
                       </div>
                     )}

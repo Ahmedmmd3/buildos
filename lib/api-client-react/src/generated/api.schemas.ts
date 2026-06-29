@@ -143,7 +143,21 @@ export interface Task {
   note?: string | null;
   /** @nullable */
   photoUrl?: string | null;
+  /** @nullable */
+  noteUpdatedAt?: string | null;
+  /** @nullable */
+  photoUpdatedAt?: string | null;
   createdAt: string;
+}
+
+export interface TaskEvidenceLogEntry {
+  id: number;
+  taskId: number;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  changedBy: string | null;
+  changedAt: string;
 }
 
 export interface TaskInput {

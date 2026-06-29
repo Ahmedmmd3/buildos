@@ -37,7 +37,19 @@ export const tasks = pgTable("tasks", {
   dueDate: text("due_date"),
   note: text("note"),
   photoUrl: text("photo_url"),
+  noteUpdatedAt: timestamp("note_updated_at"),
+  photoUpdatedAt: timestamp("photo_updated_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const taskEvidenceLog = pgTable("task_evidence_log", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull(),
+  field: text("field").notNull(),
+  oldValue: text("old_value"),
+  newValue: text("new_value"),
+  changedBy: text("changed_by"),
+  changedAt: timestamp("changed_at").notNull().defaultNow(),
 });
 
 export const serviceTypes = pgTable("service_types", {
