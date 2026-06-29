@@ -1008,6 +1008,7 @@ export default function ProjectDetailScreen() {
 
     try {
       await patchTask({ id: taskId, data: patchData });
+      void queryClient.invalidateQueries({ queryKey: getListProjectTasksQueryKey(projectId) });
     } catch {
       enqueue({
         key: `task-evidence:${taskId}`,

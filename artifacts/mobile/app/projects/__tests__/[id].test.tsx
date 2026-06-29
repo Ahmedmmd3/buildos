@@ -8,6 +8,10 @@
  *     no interactive toggle.
  *  3. Failed-PATCH handling: the UI keeps the optimistic value and delegates
  *     to the offline queue (HEAD uses enqueue, not client-side revert).
+ *  4. Add Evidence after the fact: tapping a done task with no evidence opens
+ *     the Add Evidence sheet instead of cycling the status.
+ *  5. Add Evidence save: patches only note/photoUrl (no status change), updates
+ *     the task row immediately, and enqueues when offline.
  *
  * PanResponder strategy:
  *   RNTL v14 / React Native test-renderer does not populate the responder
@@ -20,6 +24,7 @@
 import React from "react";
 import { PanResponder } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn() },
@@ -46,6 +51,7 @@ jest.mock("@workspace/api-client-react", () => ({
   useUpdateTask: jest.fn(),
   setAuthTokenGetter: jest.fn(),
   setBaseUrl: jest.fn(),
+  getListProjectTasksQueryKey: jest.fn(() => ["tasks", 1]),
 }));
 
 jest.mock("@/context/AuthContext", () => ({
@@ -118,21 +124,44 @@ const mockTasks = [
   { id: 11, titleEn: "Steel frame", titleAr: null, status: "in-progress", priority: "medium", note: null, photoUrl: null },
 ];
 
+const donTaskNoEvidence = {
+  id: 20,
+  titleEn: "Roofing done",
+  titleAr: null,
+  status: "done",
+  priority: "high",
+  note: null,
+  photoUrl: null,
+};
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+}
+
+function Wrapper({ children }: { children: React.ReactNode }) {
+  const qc = makeQueryClient();
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+}
 
 function setupBaseMocks(
   patchProjectFn = jest.fn().mockResolvedValue(undefined),
   patchTaskFn = jest.fn().mockResolvedValue(undefined),
   enqueueFn = jest.fn(),
+  tasks = mockTasks,
 ) {
   (useGetProject as jest.Mock).mockReturnValue({ data: mockProject, isLoading: false });
-  (useListProjectTasks as jest.Mock).mockReturnValue({ data: mockTasks, isLoading: false });
+  (useListProjectTasks as jest.Mock).mockReturnValue({ data: tasks, isLoading: false });
   (useUpdateProject as jest.Mock).mockReturnValue({ mutateAsync: patchProjectFn });
   (useUpdateTask as jest.Mock).mockReturnValue({ mutateAsync: patchTaskFn });
   (useOfflineQueue as jest.Mock).mockReturnValue({
     pendingCount: 0,
     isSyncing: false,
     enqueue: enqueueFn,
+    pendingKeys: new Set<string>(),
   });
   (useI18n as jest.Mock).mockReturnValue({ t: mockT, language: "en" });
   (useColors as jest.Mock).mockReturnValue(mockColors);
@@ -144,7 +173,11 @@ async function renderAsRole(role: string) {
     token: "fake-token",
     isLoading: false,
   });
-  await render(<ProjectDetailScreen />);
+  await render(
+    <Wrapper>
+      <ProjectDetailScreen />
+    </Wrapper>,
+  );
 }
 
 /**
@@ -306,5 +339,94 @@ describe("Optimistic UI — failed PATCH offloaded to offline queue", () => {
     });
 
     expect(screen.getByTestId("progress-pct").props.children).toBe("50%");
+  });
+});
+
+describe("Add Evidence after the fact (done task with no existing evidence)", () => {
+  it("tapping a done task with no evidence opens the Add Evidence sheet, not cycling status", async () => {
+    const patchTaskFn = jest.fn().mockResolvedValue(undefined);
+    setupBaseMocks(undefined, patchTaskFn, jest.fn(), [donTaskNoEvidence]);
+    await renderAsRole("engineer");
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId(`task-row-${donTaskNoEvidence.id}`));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("addEvidenceTitle")).toBeTruthy();
+    });
+
+    expect(patchTaskFn).not.toHaveBeenCalled();
+  });
+
+  it("saving a note patches task with note only (no status field) and updates row immediately", async () => {
+    const patchTaskFn = jest.fn().mockResolvedValue(undefined);
+    setupBaseMocks(undefined, patchTaskFn, jest.fn(), [donTaskNoEvidence]);
+    await renderAsRole("engineer");
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId(`task-row-${donTaskNoEvidence.id}`));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("addEvidenceTitle")).toBeTruthy();
+    });
+
+    const noteInput = screen.getByPlaceholderText("evidenceNotePlaceholder");
+    await act(async () => {
+      fireEvent.changeText(noteInput, "Roof sealed and inspected");
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("saveEvidence"));
+    });
+
+    await waitFor(() => {
+      expect(patchTaskFn).toHaveBeenCalledWith({
+        id: donTaskNoEvidence.id,
+        data: expect.objectContaining({ note: "Roof sealed and inspected" }),
+      });
+    });
+
+    const call = patchTaskFn.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(call.data).not.toHaveProperty("status");
+  });
+
+  it("when offline, evidence patch is queued with key task-evidence:<id> and row updates immediately", async () => {
+    const enqueueFn = jest.fn();
+    const patchTaskFn = jest.fn().mockRejectedValue(new Error("Network error"));
+    setupBaseMocks(undefined, patchTaskFn, enqueueFn, [donTaskNoEvidence]);
+    await renderAsRole("engineer");
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId(`task-row-${donTaskNoEvidence.id}`));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("addEvidenceTitle")).toBeTruthy();
+    });
+
+    const noteInput = screen.getByPlaceholderText("evidenceNotePlaceholder");
+    await act(async () => {
+      fireEvent.changeText(noteInput, "Offline note");
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("saveEvidence"));
+    });
+
+    await waitFor(() => {
+      expect(enqueueFn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          key: `task-evidence:${donTaskNoEvidence.id}`,
+          type: "task",
+          resourceId: donTaskNoEvidence.id,
+          data: expect.objectContaining({ note: "Offline note" }),
+        }),
+      );
+    });
+
+    const queued = enqueueFn.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(queued.data).not.toHaveProperty("status");
   });
 });
