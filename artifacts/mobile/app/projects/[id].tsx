@@ -480,6 +480,7 @@ interface EditEvidenceModalProps {
   colors: ReturnType<typeof useColors>;
   t: ReturnType<typeof useI18n>["t"];
   isUploading: boolean;
+  hideRemove?: boolean;
 }
 
 function EditEvidenceModal({
@@ -493,6 +494,7 @@ function EditEvidenceModal({
   colors,
   t,
   isUploading,
+  hideRemove = false,
 }: EditEvidenceModalProps) {
   const [note, setNote] = useState(initialNote);
   const [newPhotoUri, setNewPhotoUri] = useState<string | null>(null);
@@ -571,7 +573,7 @@ function EditEvidenceModal({
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.foreground }}>
-                {t("editEvidenceTitle")}
+                {hideRemove ? t("addEvidenceTitle") : t("editEvidenceTitle")}
               </Text>
               <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 2 }}>
                 {taskTitle}
@@ -583,7 +585,7 @@ function EditEvidenceModal({
           </View>
 
           <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
-            {t("editEvidenceSubtitle")}
+            {hideRemove ? t("addEvidenceSubtitle") : t("editEvidenceSubtitle")}
           </Text>
 
           <View>
@@ -670,26 +672,28 @@ function EditEvidenceModal({
           </Pressable>
 
           <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
-            <Pressable
-              onPress={onRemove}
-              disabled={isUploading}
-              style={({ pressed }) => ({
-                paddingVertical: 14,
-                paddingHorizontal: 14,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.destructive + "18",
-                opacity: pressed || isUploading ? 0.7 : 1,
-                flexDirection: "row",
-                gap: 6,
-              })}
-            >
-              <Feather name="trash-2" size={14} color={colors.destructive} />
-              <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.destructive }}>
-                {t("removeEvidence")}
-              </Text>
-            </Pressable>
+            {!hideRemove && (
+              <Pressable
+                onPress={onRemove}
+                disabled={isUploading}
+                style={({ pressed }) => ({
+                  paddingVertical: 14,
+                  paddingHorizontal: 14,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: colors.destructive + "18",
+                  opacity: pressed || isUploading ? 0.7 : 1,
+                  flexDirection: "row",
+                  gap: 6,
+                })}
+              >
+                <Feather name="trash-2" size={14} color={colors.destructive} />
+                <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.destructive }}>
+                  {t("removeEvidence")}
+                </Text>
+              </Pressable>
+            )}
 
             <Pressable
               onPress={handleSave}
@@ -712,7 +716,7 @@ function EditEvidenceModal({
                 <Feather name="save" size={16} color="#fff" />
               )}
               <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" }}>
-                {isUploading ? t("uploading") : t("saveChanges")}
+                {isUploading ? t("uploading") : hideRemove ? t("saveEvidence") : t("saveChanges")}
               </Text>
             </Pressable>
           </View>
@@ -747,6 +751,7 @@ export default function ProjectDetailScreen() {
 
   const [evidenceModal, setEvidenceModal] = useState<{ taskId: number; currentStatus: string; title: string } | null>(null);
   const [editEvidenceModal, setEditEvidenceModal] = useState<{ taskId: number; note: string; photoUrl: string | null; title: string } | null>(null);
+  const [addEvidenceModal, setAddEvidenceModal] = useState<{ taskId: number; title: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
 
@@ -920,8 +925,11 @@ export default function ProjectDetailScreen() {
       const hasEvidence = !!(note || photoUrl);
       if (hasEvidence) {
         setEditEvidenceModal({ taskId, note, photoUrl, title });
-        return;
+      } else {
+        setUploadError(false);
+        setAddEvidenceModal({ taskId, title });
       }
+      return;
     }
     const next = nextStatus(currentStatus);
     if (next === "done") {
@@ -1331,6 +1339,26 @@ export default function ProjectDetailScreen() {
             void applyEvidenceEdit(taskId, "", null, false, true);
           }}
           onClose={() => setEditEvidenceModal(null)}
+          colors={colors}
+          t={t}
+          isUploading={uploading}
+        />
+      )}
+
+      {addEvidenceModal && (
+        <EditEvidenceModal
+          visible={!!addEvidenceModal}
+          taskTitle={addEvidenceModal.title}
+          initialNote=""
+          initialPhotoUrl={null}
+          hideRemove
+          onSave={(note, photoUri, hasNewPhoto) => {
+            const { taskId } = addEvidenceModal;
+            setAddEvidenceModal(null);
+            void applyEvidenceEdit(taskId, note, photoUri, hasNewPhoto, false);
+          }}
+          onRemove={() => {}}
+          onClose={() => setAddEvidenceModal(null)}
           colors={colors}
           t={t}
           isUploading={uploading}

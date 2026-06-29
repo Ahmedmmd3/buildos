@@ -132,6 +132,9 @@ const translations = {
     existingPhoto: "Existing photo",
     swapPhoto: "Tap to swap photo",
     noEvidence: "No evidence attached",
+    addEvidenceTitle: "Add evidence",
+    addEvidenceSubtitle: "Attach a note or photo to document this completed task.",
+    saveEvidence: "Save Evidence",
   },
   ar: {
     appName: "بيلد OS",
@@ -252,6 +255,9 @@ const translations = {
     existingPhoto: "الصورة الحالية",
     swapPhoto: "اضغط لاستبدال الصورة",
     noEvidence: "لا يوجد دليل مرفق",
+    addEvidenceTitle: "إضافة دليل",
+    addEvidenceSubtitle: "أرفق ملاحظة أو صورة لتوثيق هذه المهمة المنجزة.",
+    saveEvidence: "حفظ الدليل",
   },
 };
 
