@@ -69,6 +69,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Any component that receives a 401 can dispatch this event to trigger a
+  // coordinated sign-out. This prevents double error states where both an
+  // in-component error and a page-level session-expiry alert fire together.
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null);
+      void logoutRequest().catch(() => undefined);
+    };
+    window.addEventListener("buildos:session-expired", handleSessionExpired);
+    return () => {
+      window.removeEventListener("buildos:session-expired", handleSessionExpired);
+    };
+  }, []);
+
   const login = (u: AuthUser) => setUser(u);
 
   const logout = () => {

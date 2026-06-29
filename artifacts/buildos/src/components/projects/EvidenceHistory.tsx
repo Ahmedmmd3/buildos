@@ -10,7 +10,7 @@ export interface EvidenceHistoryProps {
   lang: string;
 }
 
-type HistoryError = "session_expired" | "fetch_error" | null;
+type HistoryError = "fetch_error" | null;
 
 function formatDate(iso: string | null | undefined, lang: string): string {
   if (!iso) return "";
@@ -41,7 +41,8 @@ export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHist
       if (res.ok) {
         setLog(await res.json());
       } else if (res.status === 401) {
-        setError("session_expired");
+        setOpen(false);
+        window.dispatchEvent(new CustomEvent("buildos:session-expired", { bubbles: true }));
       } else {
         setError("fetch_error");
       }
@@ -69,7 +70,12 @@ export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHist
   const toggle = async () => {
     const nowOpen = !open;
     setOpen(nowOpen);
-    if (nowOpen && !loading && log === null) {
+    if (!nowOpen) {
+      // Clear error on close so the next open triggers a fresh fetch.
+      setError(null);
+      return;
+    }
+    if (!loading && log === null) {
       await fetchHistory();
     }
   };
@@ -95,17 +101,6 @@ export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHist
         <div className="mt-2 space-y-2">
           {loading ? (
             <Skeleton className="h-8 w-full" />
-          ) : error === "session_expired" ? (
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-[11px] text-destructive italic">{t("evidenceHistorySessionExpired")}</p>
-              <button
-                type="button"
-                onClick={retry}
-                className="text-[11px] text-primary underline underline-offset-2 hover:text-primary/80 transition-colors shrink-0"
-              >
-                {t("evidenceRetry")}
-              </button>
-            </div>
           ) : error === "fetch_error" ? (
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-[11px] text-destructive italic">{t("evidenceHistoryError")}</p>

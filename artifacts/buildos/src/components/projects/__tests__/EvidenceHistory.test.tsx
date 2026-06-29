@@ -47,20 +47,40 @@ describe("EvidenceHistory", () => {
     expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
   });
 
-  it("shows session-expired message on 401", async () => {
+  it("closes the panel and dispatches buildos:session-expired event on 401", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(401, null));
+
+    const sessionExpiredHandler = vi.fn();
+    window.addEventListener("buildos:session-expired", sessionExpiredHandler);
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
+
+    await waitFor(() => {
+      expect(sessionExpiredHandler).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryEmpty")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
+
+    window.removeEventListener("buildos:session-expired", sessionExpiredHandler);
+  });
+
+  it("does not show in-panel session-expired error on 401 — only the global handler fires", async () => {
     fetchSpy.mockResolvedValue(makeResponse(401, null));
 
     render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("evidenceHistorySessionExpired")).toBeInTheDocument();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceRetry")).not.toBeInTheDocument();
     expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
-    expect(
-      fetchSpy,
-    ).toHaveBeenCalledWith(`/api/tasks/${TASK_ID}/evidence-log`, { credentials: "include" });
   });
 
   it("shows generic error message on 403", async () => {
@@ -277,19 +297,6 @@ describe("EvidenceHistory", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("shows Retry button alongside session-expired message on 401", async () => {
-    fetchSpy.mockResolvedValue(makeResponse(401, null));
-
-    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
-    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText("evidenceHistorySessionExpired")).toBeInTheDocument();
-    });
-
-    expect(screen.getByRole("button", { name: "evidenceRetry" })).toBeInTheDocument();
-  });
-
   it("shows Retry button alongside generic error message on fetch failure", async () => {
     fetchSpy.mockResolvedValue(makeResponse(500, null));
 
@@ -301,38 +308,6 @@ describe("EvidenceHistory", () => {
     });
 
     expect(screen.getByRole("button", { name: "evidenceRetry" })).toBeInTheDocument();
-  });
-
-  it("clears session-expired error and shows entries when retry succeeds (401 then 200)", async () => {
-    const entries = [
-      {
-        id: 1,
-        field: "note",
-        newValue: "Fixed",
-        changedAt: "2026-06-01T10:00:00.000Z",
-        changedBy: "Alice",
-      },
-    ];
-    fetchSpy
-      .mockResolvedValueOnce(makeResponse(401, null))
-      .mockResolvedValueOnce(makeResponse(200, entries));
-
-    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
-    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText("evidenceHistorySessionExpired")).toBeInTheDocument();
-    });
-
-    await userEvent.click(screen.getByRole("button", { name: "evidenceRetry" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("evidenceFieldNote")).toBeInTheDocument();
-    });
-
-    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
-    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it("clears fetch error and shows entries when retry succeeds (500 then 200)", async () => {
@@ -441,7 +416,7 @@ describe("EvidenceHistory", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("re-fetches when panel is reopened after a previous error (toggle guard)", async () => {
+  it("re-fetches when panel is reopened after a non-auth error (toggle guard)", async () => {
     const entries = [
       {
         id: 3,
@@ -452,7 +427,7 @@ describe("EvidenceHistory", () => {
       },
     ];
     fetchSpy
-      .mockResolvedValueOnce(makeResponse(401, null))
+      .mockResolvedValueOnce(makeResponse(500, null))
       .mockResolvedValueOnce(makeResponse(200, entries));
 
     render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
@@ -460,18 +435,18 @@ describe("EvidenceHistory", () => {
 
     await userEvent.click(toggleBtn);
     await waitFor(() => {
-      expect(screen.getByText("evidenceHistorySessionExpired")).toBeInTheDocument();
+      expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
     });
 
     await userEvent.click(toggleBtn);
-    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
 
     await userEvent.click(toggleBtn);
     await waitFor(() => {
       expect(screen.getByText("evidenceFieldNote")).toBeInTheDocument();
     });
 
-    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
