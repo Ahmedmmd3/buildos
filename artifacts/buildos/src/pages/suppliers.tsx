@@ -20,7 +20,10 @@ export default function Suppliers() {
       {isLoading ? (
         <div className="text-center text-muted-foreground py-12">{t("loading")}</div>
       ) : !suppliers?.length ? (
-        <div className="text-center text-muted-foreground py-12">{t("noData")}</div>
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+          <Package className="w-12 h-12 opacity-30" />
+          <p>{t("noSuppliersFound")}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {suppliers.map((s) => (

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
+import { ReceiptText } from "lucide-react";
 
 export default function Invoices() {
   const { t, lang } = useI18n();
@@ -58,8 +59,11 @@ export default function Invoices() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    {t("noData")}
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-12">
+                    <div className="flex flex-col items-center gap-2">
+                      <ReceiptText className="w-10 h-10 opacity-30" />
+                      {t("noInvoicesFound")}
+                    </div>
                   </TableCell>
                 </TableRow>
               )}

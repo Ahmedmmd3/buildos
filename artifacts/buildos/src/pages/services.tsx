@@ -316,7 +316,10 @@ function ManagePanel() {
           ))}
         </div>
       ) : !requests?.length ? (
-        <div className="text-center text-muted-foreground py-16">{t("noRequestsYet")}</div>
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+          <Settings className="w-12 h-12 opacity-30" />
+          <p>{t("noRequestsYet")}</p>
+        </div>
       ) : (
         <div className="space-y-3">
           {requests.map((r) => (
@@ -544,7 +547,10 @@ export default function Services() {
               ))}
             </div>
           ) : (
-            <div className="text-center text-muted-foreground py-16">{t("noData")}</div>
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+              <Icons.ClipboardList className="w-12 h-12 opacity-30" />
+              <p>{t("noRequestsYet")}</p>
+            </div>
           )}
         </TabsContent>
 

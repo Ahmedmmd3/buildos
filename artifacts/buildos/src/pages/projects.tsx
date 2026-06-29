@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant, riskLabel } from "@/lib/labels";
-import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save } from "lucide-react";
+import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save, FolderOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 function ProgressEditor({ id, progress, onSaved }: { id: number; progress: number; onSaved: () => void }) {
@@ -339,8 +339,9 @@ export default function Projects() {
                   })}
                 </AnimatePresence>
                 {col.items.length === 0 && (
-                  <div className="border-2 border-dashed border-border rounded-xl h-20 flex items-center justify-center text-xs text-muted-foreground">
-                    {t("noData")}
+                  <div className="border-2 border-dashed border-border rounded-xl h-20 flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <FolderOpen className="w-5 h-5 opacity-40" />
+                    {t("noProjectsFound")}
                   </div>
                 )}
               </div>
@@ -351,7 +352,10 @@ export default function Projects() {
         /* ─── LIST VIEW ─── */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {!projects?.length ? (
-            <p className="col-span-3 text-center text-muted-foreground py-12">{t("noData")}</p>
+            <div className="col-span-3 flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+              <FolderOpen className="w-12 h-12 opacity-30" />
+              <p>{t("noProjectsFound")}</p>
+            </div>
           ) : (
             projects.map((p) => (
               <Card key={p.id} className="flex flex-col">

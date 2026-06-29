@@ -535,7 +535,7 @@ export default function Contracts() {
                   <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                     <div className="flex flex-col items-center gap-2">
                       <FileText className="w-10 h-10 opacity-30" />
-                      {t("noData")}
+                      {t("noContractsFound")}
                     </div>
                   </TableCell>
                 </TableRow>

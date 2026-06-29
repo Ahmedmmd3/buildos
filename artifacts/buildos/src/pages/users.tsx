@@ -210,7 +210,10 @@ export default function UsersPage() {
               ) : users.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
-                    {t("noData")}
+                    <div className="flex flex-col items-center gap-2">
+                      <Users className="w-10 h-10 opacity-30" />
+                      {t("noUsersFound")}
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
