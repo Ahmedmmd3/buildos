@@ -29,25 +29,35 @@ export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<HistoryError>(null);
 
-  const toggle = async () => {
-    if (!open && log === null && error === null) {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
-        if (res.ok) {
-          setLog(await res.json());
-        } else if (res.status === 401) {
-          setError("session_expired");
-        } else {
-          setError("fetch_error");
-        }
-      } catch {
+  const fetchHistory = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
+      if (res.ok) {
+        setLog(await res.json());
+      } else if (res.status === 401) {
+        setError("session_expired");
+      } else {
         setError("fetch_error");
-      } finally {
-        setLoading(false);
       }
+    } catch {
+      setError("fetch_error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggle = async () => {
+    if (!open && log === null) {
+      await fetchHistory();
     }
     setOpen((v) => !v);
+  };
+
+  const retry = async () => {
+    setLog(null);
+    await fetchHistory();
   };
 
   return (
@@ -67,9 +77,27 @@ export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
           {loading ? (
             <Skeleton className="h-8 w-full" />
           ) : error === "session_expired" ? (
-            <p className="text-[11px] text-destructive italic">{t("evidenceHistorySessionExpired")}</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-[11px] text-destructive italic">{t("evidenceHistorySessionExpired")}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="text-[11px] text-primary underline underline-offset-2 hover:text-primary/80 transition-colors shrink-0"
+              >
+                {t("evidenceRetry")}
+              </button>
+            </div>
           ) : error === "fetch_error" ? (
-            <p className="text-[11px] text-destructive italic">{t("evidenceHistoryError")}</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-[11px] text-destructive italic">{t("evidenceHistoryError")}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="text-[11px] text-primary underline underline-offset-2 hover:text-primary/80 transition-colors shrink-0"
+              >
+                {t("evidenceRetry")}
+              </button>
+            </div>
           ) : !log?.length ? (
             <p className="text-[11px] text-muted-foreground italic">{t("evidenceHistoryEmpty")}</p>
           ) : (
