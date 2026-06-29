@@ -69,6 +69,12 @@ async function run() {
   const supplierToken   = await login("supplier@buildos.sa");
   console.log("  ✓ All demo tokens obtained");
 
+  // Fetch the admin's name so we can verify changedBy is recorded correctly.
+  const adminMeRes = await fetch(`${BASE}/api/auth/me`, { headers: authHeaders(adminToken) });
+  const adminUser = await json(adminMeRes);
+  const adminName = adminUser.name;
+  assert(typeof adminName === "string" && adminName.length > 0, `Admin name: "${adminName}"`);
+
   // Fetch the engineer's name so we can assign tasks correctly.
   // The engineer user in seed data is "Eng. Sara Al Otaibi".
   const meRes = await fetch(`${BASE}/api/auth/me`, { headers: authHeaders(engineerToken) });
@@ -196,6 +202,11 @@ async function run() {
   assert(adminLogA.length >= 1, `Admin log for task A has at least 1 entry (got ${adminLogA.length})`);
   const adminHasChangedBy = adminLogA.some((e) => e.changedBy !== null && e.changedBy !== undefined);
   assert(adminHasChangedBy, "At least one entry has changedBy populated for admin");
+  // Strict check: changedBy must equal the admin user's actual name (not just be truthy).
+  // This would catch the original bug where req.session?.user?.name (undefined) was used
+  // instead of req.user?.name, which would store null instead of the real name.
+  const allChangedByAdmin = adminLogA.every((e) => e.changedBy === adminName);
+  assert(allChangedByAdmin, `All changedBy values equal admin name "${adminName}" (not null or wrong name)`);
 
   const adminResB = await fetch(`${BASE}/api/tasks/${taskBId}/evidence-log`, {
     headers: authHeaders(adminToken),
