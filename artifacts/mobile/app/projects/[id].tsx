@@ -254,6 +254,7 @@ interface EvidenceModalProps {
   colors: ReturnType<typeof useColors>;
   t: ReturnType<typeof useI18n>["t"];
   isUploading: boolean;
+  isRetry?: boolean;
 }
 
 function EvidenceModal({
@@ -265,6 +266,7 @@ function EvidenceModal({
   colors,
   t,
   isUploading,
+  isRetry,
 }: EvidenceModalProps) {
   const [note, setNote] = useState("");
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -346,6 +348,22 @@ function EvidenceModal({
           <Text style={{ fontSize: 12, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
             {t("evidenceSubtitle")}
           </Text>
+
+          {isRetry && (
+            <View style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              backgroundColor: colors.destructive + "18",
+              borderRadius: 10,
+              padding: 10,
+            }}>
+              <Feather name="alert-circle" size={14} color={colors.destructive} />
+              <Text style={{ fontSize: 12, color: colors.destructive, fontFamily: "Inter_500Medium", flex: 1 }}>
+                Upload failed. Your note is saved — re-select a photo and try again.
+              </Text>
+            </View>
+          )}
 
           <View>
             <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.mutedForeground, marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>
@@ -456,10 +474,10 @@ function EvidenceModal({
               {isUploading ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Feather name="check" size={16} color="#fff" />
+                <Feather name={isRetry ? "refresh-cw" : "check"} size={16} color="#fff" />
               )}
               <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" }}>
-                {isUploading ? t("uploading") : t("submitEvidence")}
+                {isUploading ? t("uploading") : isRetry ? "Retry Upload" : t("submitEvidence")}
               </Text>
             </Pressable>
           </View>
@@ -754,6 +772,7 @@ export default function ProjectDetailScreen() {
   const [addEvidenceModal, setAddEvidenceModal] = useState<{ taskId: number; title: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
+  const [evidenceRetryMode, setEvidenceRetryMode] = useState(false);
 
   const queryClient = useQueryClient();
   const { mutateAsync: patchProject } = useUpdateProject();
@@ -934,6 +953,7 @@ export default function ProjectDetailScreen() {
     const next = nextStatus(currentStatus);
     if (next === "done") {
       setUploadError(false);
+      setEvidenceRetryMode(false);
       setEvidenceModal({ taskId, currentStatus, title });
     } else {
       void applyTaskUpdate(taskId, currentStatus, next, "", null);
@@ -1028,7 +1048,7 @@ export default function ProjectDetailScreen() {
     next: string,
     note: string,
     photoUri: string | null,
-  ) {
+  ): Promise<boolean> {
     setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: next }));
     setTaskSaving((prev) => ({ ...prev, [taskId]: true }));
     setUploadError(false);
@@ -1043,7 +1063,7 @@ export default function ProjectDetailScreen() {
         setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
         setLocalTaskStatuses((prev) => ({ ...prev, [taskId]: currentStatus }));
         setUploadError(true);
-        return;
+        return false;
       }
       setUploading(false);
     }
@@ -1080,6 +1100,7 @@ export default function ProjectDetailScreen() {
     } finally {
       setTaskSaving((prev) => ({ ...prev, [taskId]: false }));
     }
+    return true;
   }
 
   const tasks = tasksData ?? [];
@@ -1306,20 +1327,31 @@ export default function ProjectDetailScreen() {
         <EvidenceModal
           visible={!!evidenceModal}
           taskTitle={evidenceModal.title}
-          onSubmit={(note, photoUri) => {
+          onSubmit={async (note, photoUri) => {
             const { taskId, currentStatus } = evidenceModal;
-            setEvidenceModal(null);
-            void applyTaskUpdate(taskId, currentStatus, "done", note, photoUri);
+            setEvidenceRetryMode(false);
+            const ok = await applyTaskUpdate(taskId, currentStatus, "done", note, photoUri);
+            if (ok) {
+              setEvidenceModal(null);
+              setEvidenceRetryMode(false);
+            } else {
+              setEvidenceRetryMode(true);
+            }
           }}
           onSkip={() => {
             const { taskId, currentStatus } = evidenceModal;
             setEvidenceModal(null);
+            setEvidenceRetryMode(false);
             void applyTaskUpdate(taskId, currentStatus, "done", "", null);
           }}
-          onClose={() => setEvidenceModal(null)}
+          onClose={() => {
+            setEvidenceModal(null);
+            setEvidenceRetryMode(false);
+          }}
           colors={colors}
           t={t}
           isUploading={uploading}
+          isRetry={evidenceRetryMode}
         />
       )}
 
