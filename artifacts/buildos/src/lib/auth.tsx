@@ -74,6 +74,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // in-component error and a page-level session-expiry alert fire together.
   useEffect(() => {
     const handleSessionExpired = () => {
+      // Capture where the user is right now so login can redirect them back.
+      // We use the string key directly (same value as GATE_RETURN_KEY in
+      // gate.tsx) to avoid a circular import — gate.tsx imports from here.
+      const currentPath =
+        window.location.pathname +
+        window.location.search +
+        window.location.hash;
+      if (currentPath && currentPath !== "/login") {
+        localStorage.setItem("gate_returnTo", currentPath);
+      }
       setUser(null);
       void logoutRequest().catch(() => undefined);
     };
