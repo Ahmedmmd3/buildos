@@ -1,10 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import {
+  getListProjectTasksQueryKey,
   useGetProject,
   useListProjectTasks,
   useUpdateProject,
   useUpdateTask,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
@@ -493,6 +495,7 @@ export default function ProjectDetailScreen() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
 
+  const queryClient = useQueryClient();
   const { mutateAsync: patchProject } = useUpdateProject();
   const { mutateAsync: patchTask } = useUpdateTask();
 
@@ -697,6 +700,7 @@ export default function ProjectDetailScreen() {
           ...(photoUrl ? { photoUrl } : {}),
         },
       });
+      void queryClient.invalidateQueries({ queryKey: getListProjectTasksQueryKey(projectId) });
     } catch {
       // Keep optimistic status shown; queue for offline retry with all evidence fields
       enqueue({
