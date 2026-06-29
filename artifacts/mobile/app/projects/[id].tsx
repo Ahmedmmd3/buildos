@@ -75,7 +75,15 @@ function InfoRow({
   );
 }
 
-function StatusBadge({ status, colors }: { status: string; colors: ReturnType<typeof useColors> }) {
+function StatusBadge({
+  status,
+  colors,
+  testID,
+}: {
+  status: string;
+  colors: ReturnType<typeof useColors>;
+  testID?: string;
+}) {
   const colorMap: Record<string, string> = {
     planning: colors.info,
     "in-progress": colors.warning,
@@ -91,7 +99,7 @@ function StatusBadge({ status, colors }: { status: string; colors: ReturnType<ty
   const c = colorMap[status] ?? colors.mutedForeground;
   return (
     <View style={{ backgroundColor: c + "22", borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Text style={{ color: c, fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "capitalize" }}>
+      <Text testID={testID} style={{ color: c, fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "capitalize" }}>
         {status.replace(/-|_/g, " ")}
       </Text>
     </View>
@@ -156,6 +164,7 @@ function ProgressSlider({
 
   return (
     <View
+      testID="progress-slider"
       style={{ height: 40, justifyContent: "center" }}
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
@@ -735,8 +744,8 @@ export default function ProjectDetailScreen() {
             </View>
 
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-              <Text style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>
-                {displayProgress}%
+              <Text testID="progress-pct" style={{ fontSize: 32, fontFamily: "Inter_700Bold", color: colors.primary }}>
+                {`${displayProgress}%`}
               </Text>
             </View>
 
@@ -747,12 +756,12 @@ export default function ProjectDetailScreen() {
                   onChange={handleProgressChange}
                   colors={colors}
                 />
-                <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 6 }}>
+                <Text testID="drag-hint" style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular", marginTop: 6 }}>
                   {t("dragToUpdate")}
                 </Text>
               </>
             ) : (
-              <View style={styles.progressBar}>
+              <View testID="progress-bar-static" style={styles.progressBar}>
                 <View style={[styles.progressFill, { width: `${displayProgress}%` }]} />
               </View>
             )}
@@ -787,7 +796,7 @@ export default function ProjectDetailScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t("tasks")}</Text>
               {canEdit && (
-                <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
+                <Text testID="tap-hint" style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>
                   {t("tapToToggle")}
                 </Text>
               )}
@@ -836,6 +845,7 @@ export default function ProjectDetailScreen() {
                 return (
                   <Pressable
                     key={task.id}
+                    testID={`task-row-${task.id}`}
                     style={({ pressed }) => [
                       styles.taskItem,
                       canEdit && pressed && { opacity: 0.6 },
@@ -877,7 +887,13 @@ export default function ProjectDetailScreen() {
                     </View>
                     <View style={{ gap: 4, alignItems: "flex-end" }}>
                       {task.priority && <PriorityBadge priority={task.priority} colors={colors} />}
-                      {effectiveStatus && <StatusBadge status={effectiveStatus} colors={colors} />}
+                      {effectiveStatus && (
+                        <StatusBadge
+                          status={effectiveStatus}
+                          colors={colors}
+                          testID={`task-status-text-${task.id}`}
+                        />
+                      )}
                     </View>
                   </Pressable>
                 );
