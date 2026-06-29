@@ -12,6 +12,7 @@ import {
   useListContracts,
   useListOrders,
   useListMaterials,
+  useListProjects,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,9 @@ import {
   TrendingDown,
   ClipboardList,
   BoxIcon,
+  AlertTriangle,
+  Clock,
+  ExternalLink,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -329,8 +333,19 @@ export default function Dashboard() {
   const { data: procurement } = useGetProcurementByCategory();
   const { data: activity, isLoading: activityLoading } = useListActivity();
   const { data: contracts, isLoading: contractsLoading } = useListContracts();
+  const { data: allProjects } = useListProjects();
 
   const isLoading = summaryLoading || statusLoading || activityLoading || contractsLoading;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const atRiskProjects = (allProjects ?? []).filter((p) => {
+    if (p.status === "completed") return false;
+    const isOverBudget = p.budget > 0 && p.spent > p.budget;
+    const isOverdue = p.endDate ? new Date(p.endDate) < today : false;
+    return isOverBudget || isOverdue;
+  });
 
   if (isLoading) {
     return (
@@ -502,6 +517,73 @@ export default function Dashboard() {
           </Card>
         )}
       </div>
+      )}
+
+      {/* At-Risk Projects widget — admin only */}
+      {!isClient && !isEngineer && !isContractor && (
+        <Card className={atRiskProjects.length > 0 ? "border-destructive/40" : ""}>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className={`w-4 h-4 ${atRiskProjects.length > 0 ? "text-destructive" : "text-muted-foreground"}`} />
+                {t("atRiskProjects")}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("atRiskProjectsDesc")}</p>
+            </div>
+            <Badge variant={atRiskProjects.length > 0 ? "destructive" : "secondary"} className="text-xs">
+              {atRiskProjects.length}
+            </Badge>
+          </CardHeader>
+          <CardContent>
+            {atRiskProjects.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground text-sm gap-2">
+                <AlertTriangle className="w-8 h-8 opacity-20" />
+                {t("noAtRiskProjects")}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {atRiskProjects.map((p) => {
+                  const isOverBudget = p.budget > 0 && p.spent > p.budget;
+                  const overrun = isOverBudget ? p.spent - p.budget : 0;
+                  const overrunPct = p.budget > 0 ? Math.round((overrun / p.budget) * 100) : 0;
+                  const endDate = p.endDate ? new Date(p.endDate) : null;
+                  const daysLate = endDate ? Math.floor((today.getTime() - endDate.getTime()) / 86400000) : 0;
+                  const isOverdue = daysLate > 0;
+                  return (
+                    <div key={p.id} className="flex items-start justify-between gap-3 py-2.5 border-b border-border last:border-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-sm truncate">
+                          {lang === "ar" ? p.nameAr : p.nameEn}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{p.clientName}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          {isOverBudget && (
+                            <Badge variant="destructive" className="text-[10px] px-1.5 py-0 gap-1">
+                              <TrendingUp className="w-2.5 h-2.5" />
+                              {t("overBudget")}: {formatCurrency(overrun, lang)} ({overrunPct}%)
+                            </Badge>
+                          )}
+                          {isOverdue && (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 gap-1 border-orange-500/50 text-orange-400">
+                              <Clock className="w-2.5 h-2.5" />
+                              {t("overdue")}: {daysLate} {t("daysOverdue")}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <Link href="/app/projects">
+                        <Button variant="ghost" size="sm" className="shrink-0 h-7 px-2 gap-1 text-xs text-muted-foreground hover:text-foreground">
+                          <ExternalLink className="w-3 h-3" />
+                          {t("viewProject")}
+                        </Button>
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {/* Bottom row: contracts + project status + activity */}
