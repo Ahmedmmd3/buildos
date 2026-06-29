@@ -41,7 +41,7 @@ export function StorePreviewSection() {
   const { data: categories } = useListMaterialCategories();
   const { data: materials } = useListMaterials(category ? { category } : undefined);
 
-  const matched = (materials ?? []).filter((m) => {
+  const matched = (Array.isArray(materials) ? materials : []).filter((m) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return m.nameEn.toLowerCase().includes(q) || m.nameAr.includes(search);
