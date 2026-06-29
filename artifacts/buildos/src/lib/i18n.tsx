@@ -470,6 +470,18 @@ const translations = {
     footerPrivacy: "Privacy",
     footerPlatform: "Platform",
     footerCompany: "Company",
+
+    // Project task evidence
+    viewTasks: "View Tasks",
+    tasksTitlePanel: "Project Tasks",
+    noTasks: "No tasks yet",
+    taskStatusTodo: "To Do",
+    taskStatusInProgress: "In Progress",
+    taskStatusDone: "Done",
+    fieldNote: "Field Note",
+    completionPhoto: "Completion Photo",
+    expandPhoto: "Click to expand",
+    closeTasks: "Close",
   },
   ar: {
     // Brand
@@ -931,6 +943,18 @@ const translations = {
     footerPrivacy: "الخصوصية",
     footerPlatform: "المنصة",
     footerCompany: "الشركة",
+
+    // Project task evidence
+    viewTasks: "عرض المهام",
+    tasksTitlePanel: "مهام المشروع",
+    noTasks: "لا توجد مهام بعد",
+    taskStatusTodo: "قيد الانتظار",
+    taskStatusInProgress: "جارٍ التنفيذ",
+    taskStatusDone: "مكتمل",
+    fieldNote: "ملاحظة ميدانية",
+    completionPhoto: "صورة الإنجاز",
+    expandPhoto: "انقر للتكبير",
+    closeTasks: "إغلاق",
   }
 };
 

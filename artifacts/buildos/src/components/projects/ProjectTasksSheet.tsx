@@ -1,0 +1,163 @@
+import React, { useState } from "react";
+import { useListProjectTasks } from "@workspace/api-client-react";
+import { useI18n } from "@/lib/i18n";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { FileText, Image, CheckCircle2, Circle, Clock } from "lucide-react";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  projectId: number;
+  projectName: string;
+}
+
+function taskStatusIcon(status: string) {
+  if (status === "done" || status === "completed") {
+    return <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />;
+  }
+  if (status === "in_progress" || status === "in-progress") {
+    return <Clock className="w-4 h-4 text-primary shrink-0" />;
+  }
+  return <Circle className="w-4 h-4 text-muted-foreground shrink-0" />;
+}
+
+function taskStatusLabel(status: string, t: (k: any) => string): string {
+  if (status === "done" || status === "completed") return t("taskStatusDone");
+  if (status === "in_progress" || status === "in-progress") return t("taskStatusInProgress");
+  return t("taskStatusTodo");
+}
+
+function taskStatusVariant(status: string): "default" | "secondary" | "outline" {
+  if (status === "done" || status === "completed") return "default";
+  if (status === "in_progress" || status === "in-progress") return "secondary";
+  return "outline";
+}
+
+export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Props) {
+  const { t, lang } = useI18n();
+  const { data: tasks, isLoading } = useListProjectTasks(projectId, {
+    query: { enabled: open },
+  });
+  const [expandedPhoto, setExpandedPhoto] = useState<string | null>(null);
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+        <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+          <SheetHeader className="mb-4">
+            <SheetTitle>{t("tasksTitlePanel")}</SheetTitle>
+            <SheetDescription className="truncate">{projectName}</SheetDescription>
+          </SheetHeader>
+
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="rounded-lg border border-border p-4 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4 rounded-full" />
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-5 w-16 rounded-full ms-auto" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : !tasks?.length ? (
+            <p className="text-sm text-muted-foreground text-center py-12">{t("noTasks")}</p>
+          ) : (
+            <div className="space-y-3">
+              {tasks.map((task) => {
+                const isDone = task.status === "done" || task.status === "completed";
+                const title = lang === "ar" ? task.titleAr : task.titleEn;
+                return (
+                  <div
+                    key={task.id}
+                    className="rounded-lg border border-border p-4 space-y-3 bg-card"
+                  >
+                    {/* Task header row */}
+                    <div className="flex items-start gap-2">
+                      <span className="mt-0.5">{taskStatusIcon(task.status)}</span>
+                      <span className="flex-1 text-sm font-medium leading-snug">{title}</span>
+                      <Badge
+                        variant={taskStatusVariant(task.status)}
+                        className="shrink-0 text-[10px]"
+                      >
+                        {taskStatusLabel(task.status, t)}
+                      </Badge>
+                    </div>
+
+                    {/* Evidence — only for done tasks */}
+                    {isDone && (task.note || task.photoUrl) && (
+                      <div className="space-y-2 pt-1 border-t border-border">
+                        {/* Field note */}
+                        {task.note && (
+                          <div className="flex items-start gap-2 rounded-md bg-muted/50 px-3 py-2">
+                            <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                                {t("fieldNote")}
+                              </p>
+                              <p className="text-sm leading-relaxed break-words">{task.note}</p>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Completion photo thumbnail */}
+                        {task.photoUrl && (
+                          <div>
+                            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                              <Image className="w-3 h-3" />
+                              {t("completionPhoto")}
+                            </p>
+                            <button
+                              type="button"
+                              className="relative group rounded-md overflow-hidden border border-border w-full max-w-[200px] aspect-video block"
+                              onClick={() => setExpandedPhoto(task.photoUrl!)}
+                              title={t("expandPhoto")}
+                            >
+                              <img
+                                src={task.photoUrl}
+                                alt={t("completionPhoto")}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                              />
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                                <span className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded px-2 py-0.5">
+                                  {t("expandPhoto")}
+                                </span>
+                              </div>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Full-size photo lightbox */}
+      <Dialog open={!!expandedPhoto} onOpenChange={(v) => !v && setExpandedPhoto(null)}>
+        <DialogContent className="max-w-3xl p-2 bg-black border-0">
+          {expandedPhoto && (
+            <img
+              src={expandedPhoto}
+              alt={t("completionPhoto")}
+              className="w-full h-auto max-h-[80vh] object-contain rounded"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

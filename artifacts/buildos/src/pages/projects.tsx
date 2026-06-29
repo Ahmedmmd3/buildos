@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant, riskLabel } from "@/lib/labels";
-import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save, FolderOpen } from "lucide-react";
+import { MapPin, User, ChevronRight, ChevronLeft, LayoutGrid, List, Save, ClipboardList } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { ProjectTasksSheet } from "@/components/projects/ProjectTasksSheet";
 
 function ProgressEditor({ id, progress, onSaved }: { id: number; progress: number; onSaved: () => void }) {
   const { t } = useI18n();
@@ -77,6 +78,7 @@ export default function Projects() {
   const { mutate: updateProject } = useUpdateProject();
   const { toast } = useToast();
   const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [tasksSheet, setTasksSheet] = useState<{ id: number; name: string } | null>(null);
   const isRtl = dir === "rtl";
   const canMove = role === "engineer" || role === "admin";
   const canEdit = role === "engineer" || role === "admin";
@@ -302,6 +304,20 @@ export default function Projects() {
                               </span>
                             </div>
 
+                            {/* View Tasks button */}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs gap-1 w-full justify-start px-1 text-muted-foreground hover:text-foreground"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTasksSheet({ id: p.id, name: lang === "ar" ? p.nameAr : p.nameEn });
+                              }}
+                            >
+                              <ClipboardList className="w-3 h-3" />
+                              {t("viewTasks")}
+                            </Button>
+
                             {/* Progress editor — engineer/admin only */}
                             {canEdit && (
                               <ProgressEditor id={p.id} progress={p.progress} onSaved={refetch} />
@@ -398,11 +414,31 @@ export default function Projects() {
                       <span className="font-medium">{riskLabel(p.riskLevel, lang)}</span>
                     </div>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5 w-full mt-1"
+                    onClick={() =>
+                      setTasksSheet({ id: p.id, name: lang === "ar" ? p.nameAr : p.nameEn })
+                    }
+                  >
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    {t("viewTasks")}
+                  </Button>
                 </CardContent>
               </Card>
             ))
           )}
         </div>
+      )}
+
+      {tasksSheet && (
+        <ProjectTasksSheet
+          open={!!tasksSheet}
+          onClose={() => setTasksSheet(null)}
+          projectId={tasksSheet.id}
+          projectName={tasksSheet.name}
+        />
       )}
     </div>
   );
