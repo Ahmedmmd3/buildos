@@ -705,6 +705,7 @@ function EditEvidenceModal({
             t={t}
             language={language}
             colors={colors}
+            visible={visible}
           />
 
           <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>

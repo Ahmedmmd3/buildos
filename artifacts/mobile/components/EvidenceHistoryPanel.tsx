@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -41,6 +41,7 @@ export interface EvidenceHistoryPanelProps {
   t: (key: TranslationKey) => string;
   language: string;
   colors: ReturnType<typeof useColors>;
+  visible?: boolean;
 }
 
 export function EvidenceHistoryPanel({
@@ -50,6 +51,7 @@ export function EvidenceHistoryPanel({
   t,
   language,
   colors,
+  visible,
 }: EvidenceHistoryPanelProps) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<EvidenceLogEntry[] | null>(null);
@@ -93,6 +95,24 @@ export function EvidenceHistoryPanel({
     },
     [taskId, token, baseUrl],
   );
+
+  const prevVisibleRef = useRef<boolean | undefined>(visible);
+  useEffect(() => {
+    const wasVisible = prevVisibleRef.current;
+    prevVisibleRef.current = visible;
+
+    if (visible === false) {
+      setOpen(false);
+      setError(null);
+      return;
+    }
+
+    if (visible === true && wasVisible === false) {
+      if (openRef.current && log !== null && lastFetchedAt !== null && Date.now() - lastFetchedAt > STALE_MS) {
+        fetchHistory(true);
+      }
+    }
+  }, [visible, log, lastFetchedAt, fetchHistory]);
 
   const toggle = async () => {
     const nowOpen = !open;
