@@ -97,14 +97,33 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
   }
 });
 
-router.get("/tasks/:id/evidence-log", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/tasks/:id/evidence-log", requireAuth, requireRole("admin", "engineer"), async (req, res) => {
   const id = Number(req.params.id);
+  const role = req.user!.role;
+
+  if (role === "engineer") {
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, id));
+    if (!task) {
+      res.status(404).json({ error: "Task not found" });
+      return;
+    }
+    if (task.assignee !== req.user!.name) {
+      res.status(403).json({ error: "You do not have permission to view this task's history" });
+      return;
+    }
+  }
+
   const rows = await db
     .select()
     .from(taskEvidenceLog)
     .where(eq(taskEvidenceLog.taskId, id))
     .orderBy(desc(taskEvidenceLog.changedAt));
-  res.json(rows);
+
+  if (role === "engineer") {
+    res.json(rows.map((r) => ({ ...r, changedBy: null })));
+  } else {
+    res.json(rows);
+  }
 });
 
 router.delete("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, res) => {

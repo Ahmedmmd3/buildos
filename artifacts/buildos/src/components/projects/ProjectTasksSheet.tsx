@@ -147,6 +147,7 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
   const { t, lang } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const canViewHistory = isAdmin || user?.role === "engineer";
   const { data: tasks, isLoading } = useListProjectTasks(projectId, {
     query: { enabled: open, queryKey: getListProjectTasksQueryKey(projectId) },
   });
@@ -267,8 +268,8 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                           </div>
                         )}
 
-                        {/* Admin-only: edit history toggle */}
-                        {isAdmin && (
+                        {/* Admin + engineer: edit history toggle */}
+                        {canViewHistory && (
                           <EvidenceHistory taskId={task.id} t={t} lang={lang} />
                         )}
                       </div>
