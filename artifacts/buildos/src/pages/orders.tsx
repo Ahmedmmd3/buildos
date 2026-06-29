@@ -15,6 +15,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
 import type { Language } from "@/lib/i18n";
@@ -421,6 +422,9 @@ function AllOrdersTable() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [datePreset, setDatePreset] = useState<string>("all");
+  const [customFrom, setCustomFrom] = useState<string>("");
+  const [customTo, setCustomTo] = useState<string>("");
 
   const toggle = (id: number) => setExpanded((prev) => (prev === id ? null : id));
 
@@ -429,17 +433,53 @@ function AllOrdersTable() {
       year: "numeric", month: "short", day: "numeric",
     });
 
-  const hasActiveFilters = statusFilter !== "all" || typeFilter !== "all";
+  function getDateBounds(): { from: Date | null; to: Date | null } {
+    const now = new Date();
+    if (datePreset === "7d") {
+      const from = new Date(now);
+      from.setDate(now.getDate() - 7);
+      return { from, to: null };
+    }
+    if (datePreset === "30d") {
+      const from = new Date(now);
+      from.setDate(now.getDate() - 30);
+      return { from, to: null };
+    }
+    if (datePreset === "quarter") {
+      const quarter = Math.floor(now.getMonth() / 3);
+      const from = new Date(now.getFullYear(), quarter * 3, 1);
+      return { from, to: null };
+    }
+    if (datePreset === "custom") {
+      return {
+        from: customFrom ? new Date(customFrom) : null,
+        to: customTo ? new Date(customTo + "T23:59:59") : null,
+      };
+    }
+    return { from: null, to: null };
+  }
+
+  const { from: dateFrom, to: dateTo } = getDateBounds();
+
+  const hasActiveFilters = statusFilter !== "all" || typeFilter !== "all" || datePreset !== "all";
 
   const filteredOrders = orders.filter((o) => {
     if (statusFilter !== "all" && o.status !== statusFilter) return false;
     if (typeFilter !== "all" && o.type !== typeFilter) return false;
+    if (dateFrom || dateTo) {
+      const orderDate = new Date(o.createdAt);
+      if (dateFrom && orderDate < dateFrom) return false;
+      if (dateTo && orderDate > dateTo) return false;
+    }
     return true;
   });
 
   const clearFilters = () => {
     setStatusFilter("all");
     setTypeFilter("all");
+    setDatePreset("all");
+    setCustomFrom("");
+    setCustomTo("");
   };
 
   const allStatuses = Array.from(new Set(orders.map((o) => o.status)));
@@ -470,6 +510,37 @@ function AllOrdersTable() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={datePreset} onValueChange={(v) => { setDatePreset(v); setCustomFrom(""); setCustomTo(""); }}>
+          <SelectTrigger className="h-8 w-40 text-sm">
+            <CalendarDays className="w-3.5 h-3.5 me-1.5 text-muted-foreground" />
+            <SelectValue placeholder={t("filterByDate")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("allDates")}</SelectItem>
+            <SelectItem value="7d">{t("last7Days")}</SelectItem>
+            <SelectItem value="30d">{t("last30Days")}</SelectItem>
+            <SelectItem value="quarter">{t("thisQuarter")}</SelectItem>
+            <SelectItem value="custom">{t("customRange")}</SelectItem>
+          </SelectContent>
+        </Select>
+        {datePreset === "custom" && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">{t("dateFrom")}</span>
+            <Input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="h-8 w-36 text-sm"
+            />
+            <span className="text-xs text-muted-foreground">{t("dateTo")}</span>
+            <Input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="h-8 w-36 text-sm"
+            />
+          </div>
+        )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-sm" onClick={clearFilters}>
             <X className="w-3.5 h-3.5" />
