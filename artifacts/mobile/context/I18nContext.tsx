@@ -241,7 +241,7 @@ const translations = {
   },
 };
 
-type TranslationKey = keyof typeof translations.en;
+export type TranslationKey = keyof typeof translations.en;
 
 interface I18nState {
   language: Language;

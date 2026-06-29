@@ -43,10 +43,12 @@ export interface Error {
 }
 
 export interface DashboardSummary {
+  totalProjects: number;
   activeProjects: number;
   totalRevenue: number;
   totalSpend: number;
   pendingServiceRequests: number;
+  pendingServices: number;
   openOrders: number;
   suppliersCount: number;
   materialsCount: number;

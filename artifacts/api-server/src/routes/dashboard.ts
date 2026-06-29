@@ -26,10 +26,12 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
       : 0;
 
     res.json({
+      totalProjects: clientProjects.length,
       activeProjects,
       totalRevenue,
       totalSpend,
       pendingServiceRequests,
+      pendingServices: pendingServiceRequests,
       openOrders: 0,
       suppliersCount: 0,
       materialsCount: 0,
@@ -59,10 +61,12 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
     : 0;
 
   res.json({
+    totalProjects: allProjects.length,
     activeProjects,
     totalRevenue,
     totalSpend,
     pendingServiceRequests,
+    pendingServices: pendingServiceRequests,
     openOrders,
     suppliersCount: allSuppliers.length,
     materialsCount: allMaterials.length,

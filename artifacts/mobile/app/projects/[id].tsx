@@ -25,7 +25,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
-import { useI18n } from "@/context/I18nContext";
+import { useI18n, type TranslationKey } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
 import { useOfflineQueue } from "@/hooks/useOfflineQueue";
 
@@ -250,7 +250,7 @@ interface EvidenceModalProps {
   onSkip: () => void;
   onClose: () => void;
   colors: ReturnType<typeof useColors>;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
   isUploading: boolean;
 }
 
@@ -477,8 +477,8 @@ export default function ProjectDetailScreen() {
 
   const canEdit = user?.role === "engineer" || user?.role === "admin" || user?.role === "contractor";
 
-  const { data: project, isLoading: projectLoading } = useGetProject({ id: projectId });
-  const { data: tasksData, isLoading: tasksLoading } = useListProjectTasks({ id: projectId });
+  const { data: project, isLoading: projectLoading } = useGetProject(projectId);
+  const { data: tasksData, isLoading: tasksLoading } = useListProjectTasks(projectId);
 
   const [localProgress, setLocalProgress] = useState<number | null>(null);
   const [progressSaving, setProgressSaving] = useState(false);
