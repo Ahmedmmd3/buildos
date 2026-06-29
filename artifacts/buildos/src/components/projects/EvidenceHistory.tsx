@@ -8,6 +8,7 @@ export interface EvidenceHistoryProps {
   lastUpdatedAt?: string | null;
   t: (k: string) => string;
   lang: string;
+  cacheKey?: string | number | null;
 }
 
 type HistoryError = "fetch_error" | null;
@@ -24,7 +25,7 @@ function formatDate(iso: string | null | undefined, lang: string): string {
   }
 }
 
-export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHistoryProps) {
+export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: EvidenceHistoryProps) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<TaskEvidenceLogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -53,6 +54,8 @@ export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHist
     }
   }, [taskId]);
 
+  const effectiveKey = cacheKey != null ? String(cacheKey) : (lastUpdatedAt ?? undefined);
+
   const isMounted = useRef(false);
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export function EvidenceHistory({ taskId, lastUpdatedAt, t, lang }: EvidenceHist
     if (openRef.current) {
       fetchHistory();
     }
-  }, [lastUpdatedAt, fetchHistory]);
+  }, [effectiveKey, fetchHistory]);
 
   const toggle = async () => {
     const nowOpen = !open;

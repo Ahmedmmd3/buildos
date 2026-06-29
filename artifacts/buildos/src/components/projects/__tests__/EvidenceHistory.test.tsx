@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -448,5 +448,127 @@ describe("EvidenceHistory", () => {
 
     expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-fetches when cacheKey changes after a successful load", async () => {
+    const firstEntries = [
+      { id: 1, field: "note", newValue: "Old note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Alice" },
+    ];
+    const secondEntries = [
+      { id: 1, field: "note", newValue: "Old note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Alice" },
+      { id: 2, field: "note", newValue: "Updated note", changedAt: "2026-06-02T09:00:00.000Z", changedBy: "Alice" },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, firstEntries))
+      .mockResolvedValueOnce(makeResponse(200, secondEntries));
+
+    function Wrapper() {
+      const [cacheKey, setCacheKey] = React.useState("2026-06-01T10:00:00.000Z");
+      return (
+        <>
+          <button data-testid="update-key" onClick={() => setCacheKey("2026-06-02T09:00:00.000Z")}>
+            update
+          </button>
+          <EvidenceHistory taskId={TASK_ID} t={t} lang={lang} cacheKey={cacheKey} />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    const historyBtn = screen.getAllByRole("button").find((b) => !b.dataset.testid)!;
+
+    await userEvent.click(historyBtn);
+    await waitFor(() => {
+      expect(screen.getByText('"Old note"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByTestId("update-key"));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('"Updated note"')).toBeInTheDocument();
+    });
+  });
+
+  it("does not re-fetch when cacheKey stays the same across rerenders", async () => {
+    const entries = [
+      { id: 1, field: "note", newValue: "Stable note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Bob" },
+    ];
+    fetchSpy.mockResolvedValue(makeResponse(200, entries));
+
+    function Wrapper() {
+      const [count, setCount] = React.useState(0);
+      return (
+        <>
+          <button data-testid="rerender" onClick={() => setCount((c) => c + 1)}>
+            rerender {count}
+          </button>
+          <EvidenceHistory taskId={TASK_ID} t={t} lang={lang} cacheKey="2026-06-01T10:00:00.000Z" />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    const historyBtn = screen.getAllByRole("button").find((b) => b.dataset.testid !== "rerender")!;
+
+    await userEvent.click(historyBtn);
+    await waitFor(() => {
+      expect(screen.getByText('"Stable note"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByTestId("rerender"));
+    await userEvent.click(screen.getByTestId("rerender"));
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('"Stable note"')).toBeInTheDocument();
+  });
+
+  it("re-fetches when cacheKey changes while panel is open", async () => {
+    const firstEntries = [
+      { id: 1, field: "note", newValue: "Before edit", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Carol" },
+    ];
+    const secondEntries = [
+      { id: 1, field: "note", newValue: "Before edit", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Carol" },
+      { id: 2, field: "note", newValue: "After edit", changedAt: "2026-06-03T11:00:00.000Z", changedBy: "Carol" },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, firstEntries))
+      .mockResolvedValueOnce(makeResponse(200, secondEntries));
+
+    function Wrapper() {
+      const [cacheKey, setCacheKey] = React.useState("key-1");
+      return (
+        <>
+          <button data-testid="update-key" onClick={() => setCacheKey("key-2")}>
+            update
+          </button>
+          <EvidenceHistory taskId={TASK_ID} t={t} lang={lang} cacheKey={cacheKey} />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    const historyBtn = screen.getAllByRole("button").find((b) => b.dataset.testid !== "update-key")!;
+
+    await userEvent.click(historyBtn);
+    await waitFor(() => {
+      expect(screen.getByText('"Before edit"')).toBeInTheDocument();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByTestId("update-key"));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('"After edit"')).toBeInTheDocument();
+    });
   });
 });

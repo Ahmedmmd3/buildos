@@ -186,14 +186,9 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                         {canViewHistory && (
                           <EvidenceHistory
                             taskId={task.id}
-                            lastUpdatedAt={
-                              [task.noteUpdatedAt, task.photoUpdatedAt]
-                                .filter(Boolean)
-                                .sort()
-                                .pop() ?? null
-                            }
                             t={t}
                             lang={lang}
+                            cacheKey={[task.noteUpdatedAt, task.photoUpdatedAt].filter(Boolean).join("|")}
                           />
                         )}
                       </div>
