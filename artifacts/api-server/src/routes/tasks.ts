@@ -48,7 +48,7 @@ router.patch("/tasks/:id", requireAuth, requireRole(...TASK_ROLES), async (req, 
   }
 
   const now = new Date();
-  const changedBy = (req as any).session?.user?.name ?? null;
+  const changedBy = req.user?.name ?? null;
 
   const updates: Record<string, unknown> = { ...body };
   const logEntries: Array<{ field: string; oldValue: string | null; newValue: string | null }> = [];
