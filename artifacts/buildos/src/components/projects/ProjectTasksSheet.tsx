@@ -185,6 +185,7 @@ export function ProjectTasksSheet({ open, onClose, projectId, projectName }: Pro
                         {/* Admin + engineer: edit history toggle */}
                         {canViewHistory && (
                           <EvidenceHistory
+                            key={task.id}
                             taskId={task.id}
                             t={t}
                             lang={lang}
