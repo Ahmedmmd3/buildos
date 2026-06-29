@@ -247,4 +247,100 @@ describe("EvidenceHistoryPanel", () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("shows a refresh button when data is loaded", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-empty")).toBeTruthy();
+    });
+
+    expect(screen.getByTestId("evidence-history-refresh")).toBeTruthy();
+  });
+
+  it("manual refresh button triggers a background re-fetch", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-empty")).toBeTruthy();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-refresh"));
+    });
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("shows retry button on error and re-fetches when pressed", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(500, null));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-error")).toBeTruthy();
+    });
+
+    expect(screen.getByTestId("evidence-history-retry")).toBeTruthy();
+
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-retry"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-empty")).toBeTruthy();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("evidence-history-error")).toBeNull();
+  });
+
+  it("re-fetches in the background when re-opened after 60 s", async () => {
+    jest.useFakeTimers();
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+    await renderPanel();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("evidence-history-empty")).toBeTruthy();
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    jest.advanceTimersByTime(61_000);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("evidence-history-toggle"));
+    });
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    jest.useRealTimers();
+  });
 });

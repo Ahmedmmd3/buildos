@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
-import { useI18n } from "@/context/I18nContext";
+import { useI18n, type TranslationKey } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
 
 function usePulse() {
@@ -174,7 +174,7 @@ function DashboardSkeleton({
   headerStyle: object;
   greetingStyle: object;
   nameStyle: object;
-  t: (k: string) => string;
+  t: (k: TranslationKey) => string;
   user: { name?: string; role?: string } | null;
   roleLabel: string;
   bottomPad: number;

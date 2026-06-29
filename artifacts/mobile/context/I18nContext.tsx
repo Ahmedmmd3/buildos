@@ -144,6 +144,8 @@ const translations = {
     evidenceFieldPhoto: "Photo",
     evidenceChangedBy: "by",
     evidenceRemoved: "removed",
+    evidenceRefresh: "Refresh",
+    evidenceRetry: "Retry",
   },
   ar: {
     appName: "بيلد OS",
@@ -276,6 +278,8 @@ const translations = {
     evidenceFieldPhoto: "صورة",
     evidenceChangedBy: "بواسطة",
     evidenceRemoved: "محذوف",
+    evidenceRefresh: "تحديث",
+    evidenceRetry: "إعادة المحاولة",
   },
 };
 
