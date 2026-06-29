@@ -1,0 +1,153 @@
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { EvidenceHistory } from "../EvidenceHistory";
+
+vi.mock("@/components/ui/skeleton", () => ({
+  Skeleton: ({ className }: { className?: string }) => (
+    <div data-testid="skeleton" className={className} />
+  ),
+}));
+
+vi.mock("lucide-react", () => ({
+  History: () => <svg data-testid="icon-history" />,
+  ChevronDown: () => <svg data-testid="icon-chevron-down" />,
+  ChevronUp: () => <svg data-testid="icon-chevron-up" />,
+  Clock: () => <svg data-testid="icon-clock" />,
+}));
+
+const t = (key: string) => key;
+const lang = "en";
+const TASK_ID = 42;
+
+function makeResponse(status: number, body: unknown): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: () => Promise.resolve(body),
+  } as unknown as Response;
+}
+
+describe("EvidenceHistory", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders a toggle button and no panel initially", () => {
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    expect(screen.getByRole("button")).toBeInTheDocument();
+    expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
+  });
+
+  it("shows session-expired message on 401", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(401, null));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistorySessionExpired")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(
+      fetchSpy,
+    ).toHaveBeenCalledWith(`/api/tasks/${TASK_ID}/evidence-log`, { credentials: "include" });
+  });
+
+  it("shows generic error message on 403", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(403, null));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+  });
+
+  it("shows generic error message on 500", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(500, null));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+  });
+
+  it("shows generic error message on network failure", async () => {
+    fetchSpy.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+  });
+
+  it("renders log entries on 200 with data", async () => {
+    const entries = [
+      {
+        id: 1,
+        field: "note",
+        newValue: "All done",
+        changedAt: "2026-06-01T10:00:00.000Z",
+        changedBy: "Alice",
+      },
+      {
+        id: 2,
+        field: "photoUrl",
+        newValue: "https://example.com/photo.jpg",
+        changedAt: "2026-06-02T12:00:00.000Z",
+        changedBy: null,
+      },
+    ];
+    fetchSpy.mockResolvedValue(makeResponse(200, entries));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceFieldNote")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('"All done"')).toBeInTheDocument();
+    expect(screen.getByText("[photo]")).toBeInTheDocument();
+    expect(screen.getByText(/Alice/)).toBeInTheDocument();
+
+    expect(screen.queryByText("evidenceHistoryEmpty")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+  });
+
+  it("shows 'no edits' message on 200 with empty array", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+  });
+});
