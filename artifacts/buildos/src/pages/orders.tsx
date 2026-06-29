@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format";
 import { statusLabel, statusVariant } from "@/lib/labels";
 import type { Language } from "@/lib/i18n";
-import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText, RefreshCw, Clock } from "lucide-react";
+import { Package, ChevronDown, ChevronUp, CalendarDays, Building2, Hash, Printer, FileText, RefreshCw, Clock, Filter, X } from "lucide-react";
 
 interface OrderItem {
   id: number;
@@ -419,6 +419,8 @@ function AllOrdersTable() {
   const isSupplier = role === "supplier";
   const { data: orders = [], isLoading } = useListOrders();
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
 
   const toggle = (id: number) => setExpanded((prev) => (prev === id ? null : id));
 
@@ -427,8 +429,55 @@ function AllOrdersTable() {
       year: "numeric", month: "short", day: "numeric",
     });
 
+  const hasActiveFilters = statusFilter !== "all" || typeFilter !== "all";
+
+  const filteredOrders = orders.filter((o) => {
+    if (statusFilter !== "all" && o.status !== statusFilter) return false;
+    if (typeFilter !== "all" && o.type !== typeFilter) return false;
+    return true;
+  });
+
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setTypeFilter("all");
+  };
+
+  const allStatuses = Array.from(new Set(orders.map((o) => o.status)));
+
   return (
     <Card>
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border bg-muted/20">
+        <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="h-8 w-36 text-sm">
+            <SelectValue placeholder={t("filterByType")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("allOrders")}</SelectItem>
+            <SelectItem value="rfq">{t("rfqOrders")}</SelectItem>
+            <SelectItem value="po">{t("poOrders")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-8 w-40 text-sm">
+            <SelectValue placeholder={t("filterByStatus")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("all")}</SelectItem>
+            {allStatuses.map((s) => (
+              <SelectItem key={s} value={s}>{statusLabel(s, lang)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-sm" onClick={clearFilters}>
+            <X className="w-3.5 h-3.5" />
+            {t("clearFilters")}
+          </Button>
+        )}
+      </div>
+
       <CardContent className="p-0 overflow-x-auto">
         <Table>
           <TableHeader>
@@ -457,8 +506,8 @@ function AllOrdersTable() {
                   </TableRow>
                 ))}
               </>
-            ) : orders.length ? (
-              orders.map((o) => {
+            ) : filteredOrders.length ? (
+              filteredOrders.map((o) => {
                 const isOpen = expanded === o.id;
                 return (
                   <React.Fragment key={o.id}>
@@ -552,6 +601,19 @@ function AllOrdersTable() {
                   </React.Fragment>
                 );
               })
+            ) : hasActiveFilters ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-16">
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                    <Filter className="w-10 h-10 opacity-30" />
+                    <p className="text-sm font-medium">{t("noOrdersMatchFilters")}</p>
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={clearFilters}>
+                      <X className="w-3.5 h-3.5" />
+                      {t("clearFilters")}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : (
               <TableRow>
                 <TableCell colSpan={7} className="py-16">
