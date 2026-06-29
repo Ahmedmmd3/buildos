@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { authedFetch, SessionExpiredError } from "@/lib/authed-fetch";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useListServiceTypes,
@@ -359,11 +360,11 @@ function ServiceTypeRow({ st, onSaved }: { st: { id: number; nameEn: string; nam
   const save = async () => {
     setSaving(true);
     try {
-      await fetch(`/api/service-types/${st.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(form) });
+      await authedFetch(`/api/service-types/${st.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       toast({ title: t("serviceTypeSaved") });
       setEditing(false);
       onSaved();
-    } catch { toast({ title: t("errorGeneric"), variant: "destructive" }); }
+    } catch (err) { if (!(err instanceof SessionExpiredError)) toast({ title: t("errorGeneric"), variant: "destructive" }); }
     finally { setSaving(false); }
   };
 
@@ -420,12 +421,12 @@ function AddServiceTypeForm({ onAdded }: { onAdded: () => void }) {
     if (!form.nameEn || !form.nameAr || !form.icon) return;
     setSaving(true);
     try {
-      await fetch("/api/service-types", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(form) });
+      await authedFetch("/api/service-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       toast({ title: t("serviceTypeSaved") });
       setForm(EMPTY_ST);
       setOpen(false);
       onAdded();
-    } catch { toast({ title: t("errorGeneric"), variant: "destructive" }); }
+    } catch (err) { if (!(err instanceof SessionExpiredError)) toast({ title: t("errorGeneric"), variant: "destructive" }); }
     finally { setSaving(false); }
   };
 

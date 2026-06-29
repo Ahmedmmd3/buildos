@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { authedFetch } from "@/lib/authed-fetch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListOrders, useUpdateOrder } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -218,7 +219,7 @@ function StatusHistoryPanel({ order, lang, t }: { order: Order; lang: Language; 
   const { data: entries = [], isLoading } = useQuery<StatusHistoryEntry[]>({
     queryKey: ["order-history", order.id],
     queryFn: async () => {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/history`, { credentials: "include" });
+      const res = await authedFetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/history`);
       return res.json();
     },
     staleTime: 60_000,
@@ -276,7 +277,7 @@ function OrderItemsPanel({ order, lang, t, isSupplier }: { order: Order; lang: L
   const { data: items = [], isLoading } = useQuery<OrderItem[]>({
     queryKey: ["order-items", order.id],
     queryFn: async () => {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/items`, { credentials: "include" });
+      const res = await authedFetch(`${import.meta.env.BASE_URL}api/orders/${order.id}/items`);
       return res.json();
     },
     staleTime: 60_000,

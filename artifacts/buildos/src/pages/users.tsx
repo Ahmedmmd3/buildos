@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { authedFetch } from "@/lib/authed-fetch";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -70,7 +71,7 @@ export default function UsersPage() {
   const { data: users = [], isLoading } = useQuery<AppUser[]>({
     queryKey: ["users"],
     queryFn: async () => {
-      const res = await fetch(`${BASE}api/users`, { credentials: "include" });
+      const res = await authedFetch(`${BASE}api/users`);
       if (!res.ok) throw new Error("Failed to fetch users");
       return res.json();
     },
@@ -79,9 +80,8 @@ export default function UsersPage() {
 
   const addMutation = useMutation({
     mutationFn: async (data: typeof form) => {
-      const res = await fetch(`${BASE}api/users`, {
+      const res = await authedFetch(`${BASE}api/users`, {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
@@ -107,9 +107,8 @@ export default function UsersPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      const res = await fetch(`${BASE}api/users/${id}`, {
+      const res = await authedFetch(`${BASE}api/users/${id}`, {
         method: "DELETE",
-        credentials: "include",
       });
       if (!res.ok) {
         const json = await res.json();

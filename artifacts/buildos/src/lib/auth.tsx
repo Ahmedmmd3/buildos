@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { getCurrentUser, logout as logoutRequest } from "@workspace/api-client-react";
+import { getCurrentUser, logout as logoutRequest, setUnauthorizedHandler } from "@workspace/api-client-react";
 
 export type Role = "client" | "engineer" | "contractor" | "supplier" | "admin" | null;
 
@@ -90,6 +90,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("buildos:session-expired", handleSessionExpired);
     return () => {
       window.removeEventListener("buildos:session-expired", handleSessionExpired);
+    };
+  }, []);
+
+  // Wire the generated API client's built-in 401 hook so that requests made
+  // through React Query hooks (useUpdateProject, useListOrders, etc.) also
+  // trigger the global session-expiry flow instead of silently failing.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      window.dispatchEvent(new CustomEvent("buildos:session-expired", { bubbles: true }));
+    });
+    return () => {
+      setUnauthorizedHandler(null);
     };
   }, []);
 

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import type { TaskEvidenceLogEntry } from "@workspace/api-client-react";
+import { authedFetch, SessionExpiredError } from "@/lib/authed-fetch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, History, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
 
@@ -46,18 +47,17 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
       setError(null);
     }
     try {
-      const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
+      const res = await authedFetch(`/api/tasks/${taskId}/evidence-log`);
       if (res.ok) {
         setLog(await res.json());
         setLastFetchedAt(Date.now());
-      } else if (res.status === 401) {
-        setOpen(false);
-        window.dispatchEvent(new CustomEvent("buildos:session-expired", { bubbles: true }));
       } else if (!background) {
         setError("fetch_error");
       }
-    } catch {
-      if (!background) setError("fetch_error");
+    } catch (err) {
+      if (!(err instanceof SessionExpiredError)) {
+        if (!background) setError("fetch_error");
+      }
     } finally {
       if (background) {
         setRefreshing(false);
