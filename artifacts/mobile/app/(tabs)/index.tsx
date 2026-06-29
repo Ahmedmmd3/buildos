@@ -4,9 +4,9 @@ import {
   useListProjects,
   useListActivity,
 } from "@workspace/api-client-react";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
-  ActivityIndicator,
+  Animated,
   Platform,
   RefreshControl,
   ScrollView,
@@ -19,6 +19,209 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/context/I18nContext";
 import { useColors } from "@/hooks/useColors";
+
+function usePulse() {
+  const opacity = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [opacity]);
+  return opacity;
+}
+
+function SkeletonBox({
+  width,
+  height,
+  borderRadius = 8,
+  opacity,
+  colors,
+}: {
+  width: number | string;
+  height: number;
+  borderRadius?: number;
+  opacity: Animated.Value;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <Animated.View
+      style={{
+        width: width as number,
+        height,
+        borderRadius,
+        backgroundColor: colors.border,
+        opacity,
+      }}
+    />
+  );
+}
+
+function SkeletonStatCard({
+  opacity,
+  colors,
+}: {
+  opacity: Animated.Value;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.card,
+        borderRadius: colors.radius,
+        padding: 16,
+        marginHorizontal: 4,
+        borderWidth: 1,
+        borderColor: colors.border,
+        gap: 10,
+      }}
+    >
+      <SkeletonBox width={36} height={36} borderRadius={10} opacity={opacity} colors={colors} />
+      <SkeletonBox width={48} height={22} opacity={opacity} colors={colors} />
+      <SkeletonBox width={72} height={12} borderRadius={4} opacity={opacity} colors={colors} />
+    </View>
+  );
+}
+
+function SkeletonProjectCard({
+  opacity,
+  colors,
+}: {
+  opacity: Animated.Value;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View
+      style={{
+        backgroundColor: colors.card,
+        borderRadius: colors.radius,
+        padding: 16,
+        marginBottom: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+        gap: 10,
+      }}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <SkeletonBox width={140} height={15} opacity={opacity} colors={colors} />
+        <SkeletonBox width={64} height={22} borderRadius={20} opacity={opacity} colors={colors} />
+      </View>
+      <SkeletonBox width={100} height={12} borderRadius={4} opacity={opacity} colors={colors} />
+      <SkeletonBox width="100%" height={4} borderRadius={2} opacity={opacity} colors={colors} />
+    </View>
+  );
+}
+
+function SkeletonActivityItem({
+  opacity,
+  colors,
+}: {
+  opacity: Animated.Value;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "flex-start",
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+        gap: 12,
+      }}
+    >
+      <View
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: colors.border,
+          marginTop: 5,
+        }}
+      />
+      <Animated.View style={{ flex: 1, gap: 6, opacity }}>
+        <SkeletonBox width="80%" height={13} borderRadius={4} opacity={opacity} colors={colors} />
+        <SkeletonBox width="55%" height={13} borderRadius={4} opacity={opacity} colors={colors} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function DashboardSkeleton({
+  colors,
+  insets,
+  sectionTitleStyle,
+  sectionStyle,
+  statsRowStyle,
+  headerStyle,
+  greetingStyle,
+  nameStyle,
+  t,
+  user,
+  roleLabel,
+  bottomPad,
+}: {
+  colors: ReturnType<typeof useColors>;
+  insets: { bottom: number };
+  sectionTitleStyle: object;
+  sectionStyle: object;
+  statsRowStyle: object;
+  headerStyle: object;
+  greetingStyle: object;
+  nameStyle: object;
+  t: (k: string) => string;
+  user: { name?: string; role?: string } | null;
+  roleLabel: string;
+  bottomPad: number;
+}) {
+  const opacity = usePulse();
+  return (
+    <ScrollView
+      scrollEnabled={false}
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ paddingBottom: bottomPad }}
+    >
+      <View style={headerStyle}>
+        <Text style={greetingStyle}>
+          {t("hello")}, {roleLabel}
+        </Text>
+        <Text style={nameStyle}>{user?.name ?? "—"}</Text>
+      </View>
+
+      <View style={sectionStyle}>
+        <Text style={sectionTitleStyle}>{t("dashboard")}</Text>
+        <View style={statsRowStyle}>
+          <SkeletonStatCard opacity={opacity} colors={colors} />
+          <SkeletonStatCard opacity={opacity} colors={colors} />
+        </View>
+        <View style={[statsRowStyle, { marginTop: 8 }]}>
+          <SkeletonStatCard opacity={opacity} colors={colors} />
+          <SkeletonStatCard opacity={opacity} colors={colors} />
+        </View>
+      </View>
+
+      <View style={sectionStyle}>
+        <Text style={sectionTitleStyle}>{t("projects")}</Text>
+        <SkeletonProjectCard opacity={opacity} colors={colors} />
+        <SkeletonProjectCard opacity={opacity} colors={colors} />
+        <SkeletonProjectCard opacity={opacity} colors={colors} />
+      </View>
+
+      <View style={sectionStyle}>
+        <Text style={sectionTitleStyle}>{t("recentActivity")}</Text>
+        <SkeletonActivityItem opacity={opacity} colors={colors} />
+        <SkeletonActivityItem opacity={opacity} colors={colors} />
+        <SkeletonActivityItem opacity={opacity} colors={colors} />
+        <SkeletonActivityItem opacity={opacity} colors={colors} />
+      </View>
+    </ScrollView>
+  );
+}
 
 function StatCard({
   label,
@@ -191,22 +394,7 @@ export default function DashboardScreen() {
       color: colors.foreground,
       fontFamily: "Inter_400Regular",
     },
-    loadingContainer: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
   });
-
-  if (isLoading) {
-    return (
-      <View style={[styles.container, styles.loadingContainer]}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
-    );
-  }
-
-  const recentProjects = (projects ?? []).slice(0, 3);
 
   const roleLabel = user?.role === "admin"
     ? t("admin")
@@ -217,6 +405,29 @@ export default function DashboardScreen() {
     : user?.role === "client"
     ? t("clientRole")
     : t("supplierRole");
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <DashboardSkeleton
+          colors={colors}
+          insets={insets}
+          sectionTitleStyle={styles.sectionTitle}
+          sectionStyle={styles.section}
+          statsRowStyle={styles.statsRow}
+          headerStyle={styles.header}
+          greetingStyle={styles.greeting}
+          nameStyle={styles.name}
+          t={t}
+          user={user}
+          roleLabel={roleLabel}
+          bottomPad={insets.bottom + 90}
+        />
+      </View>
+    );
+  }
+
+  const recentProjects = (projects ?? []).slice(0, 3);
 
   return (
     <ScrollView
