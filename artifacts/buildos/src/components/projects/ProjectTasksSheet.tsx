@@ -62,23 +62,28 @@ interface EvidenceHistoryProps {
   lang: string;
 }
 
+type HistoryError = "session_expired" | "fetch_error" | null;
+
 function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<TaskEvidenceLogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<HistoryError>(null);
 
   const toggle = async () => {
-    if (!open && log === null) {
+    if (!open && log === null && error === null) {
       setLoading(true);
       try {
         const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
         if (res.ok) {
           setLog(await res.json());
+        } else if (res.status === 401) {
+          setError("session_expired");
         } else {
-          setLog([]);
+          setError("fetch_error");
         }
       } catch {
-        setLog([]);
+        setError("fetch_error");
       } finally {
         setLoading(false);
       }
@@ -102,6 +107,10 @@ function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
         <div className="mt-2 space-y-2">
           {loading ? (
             <Skeleton className="h-8 w-full" />
+          ) : error === "session_expired" ? (
+            <p className="text-[11px] text-destructive italic">{t("evidenceHistorySessionExpired")}</p>
+          ) : error === "fetch_error" ? (
+            <p className="text-[11px] text-destructive italic">{t("evidenceHistoryError")}</p>
           ) : !log?.length ? (
             <p className="text-[11px] text-muted-foreground italic">{t("evidenceHistoryEmpty")}</p>
           ) : (
