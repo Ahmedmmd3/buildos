@@ -51,7 +51,7 @@ export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
   const toggle = async () => {
     const nowOpen = !open;
     setOpen(nowOpen);
-    if (nowOpen && !loading && log === null && error === null) {
+    if (nowOpen && !loading && log === null) {
       await fetchHistory();
     }
   };

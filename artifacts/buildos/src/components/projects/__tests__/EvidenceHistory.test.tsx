@@ -192,6 +192,68 @@ describe("EvidenceHistory", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("shows skeleton while a slow fetch is still pending", async () => {
+    let resolveSlowFetch!: (v: Response) => void;
+    const slowFetch = new Promise<Response>((res) => { resolveSlowFetch = res; });
+    fetchSpy.mockReturnValueOnce(slowFetch);
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+
+    expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
+
+    resolveSlowFetch(makeResponse(200, []));
+    await waitFor(() => {
+      expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
+    });
+  });
+
+  it("removes skeleton and shows error after the fetch rejects", async () => {
+    let rejectSlowFetch!: (e: unknown) => void;
+    const slowFetch = new Promise<Response>((_, rej) => { rejectSlowFetch = rej; });
+    fetchSpy.mockReturnValueOnce(slowFetch);
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button"));
+
+    expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+
+    rejectSlowFetch(new TypeError("Network timeout"));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
+  });
+
+  it("triggers a fresh fetch when the panel is reopened after an error", async () => {
+    fetchSpy.mockRejectedValueOnce(new TypeError("offline"));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryError")).toBeInTheDocument();
+    });
+
+    await userEvent.click(btn);
+    expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+
+    fetchSpy.mockResolvedValueOnce(makeResponse(200, []));
+    await userEvent.click(btn);
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
   it("does not fire a second fetch when toggling while a fetch is in progress", async () => {
     let resolveFirst!: (v: Response) => void;
     const firstFetch = new Promise<Response>((res) => { resolveFirst = res; });
