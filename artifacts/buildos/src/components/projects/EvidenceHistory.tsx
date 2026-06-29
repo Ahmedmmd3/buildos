@@ -49,10 +49,11 @@ export function EvidenceHistory({ taskId, t, lang }: EvidenceHistoryProps) {
   };
 
   const toggle = async () => {
-    if (!open && log === null) {
+    const nowOpen = !open;
+    setOpen(nowOpen);
+    if (nowOpen && !loading && log === null && error === null) {
       await fetchHistory();
     }
-    setOpen((v) => !v);
   };
 
   const retry = async () => {

@@ -150,4 +150,68 @@ describe("EvidenceHistory", () => {
     expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
     expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
   });
+
+  it("hides the panel when closed and shows it again when reopened", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, []));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+    });
+
+    await userEvent.click(btn);
+    expect(screen.queryByText("evidenceHistoryEmpty")).not.toBeInTheDocument();
+
+    await userEvent.click(btn);
+    expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+  });
+
+  it("reuses cached data on reopen without a second fetch", async () => {
+    const entries = [
+      { id: 1, field: "note", newValue: "Cached entry", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Bob" },
+    ];
+    fetchSpy.mockResolvedValue(makeResponse(200, entries));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText('"Cached entry"')).toBeInTheDocument();
+    });
+
+    await userEvent.click(btn);
+    expect(screen.queryByText('"Cached entry"')).not.toBeInTheDocument();
+
+    await userEvent.click(btn);
+    expect(screen.getByText('"Cached entry"')).toBeInTheDocument();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire a second fetch when toggling while a fetch is in progress", async () => {
+    let resolveFirst!: (v: Response) => void;
+    const firstFetch = new Promise<Response>((res) => { resolveFirst = res; });
+    fetchSpy.mockReturnValueOnce(firstFetch);
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+
+    await userEvent.click(btn);
+    await userEvent.click(btn);
+
+    resolveFirst(makeResponse(200, []));
+
+    await waitFor(() => {
+      expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });
