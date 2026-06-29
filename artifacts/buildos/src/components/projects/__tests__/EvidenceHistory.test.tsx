@@ -424,6 +424,39 @@ describe("EvidenceHistory", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("shows skeleton immediately when taskId changes while panel is open (no stale entries)", async () => {
+    const firstEntries = [
+      { id: 1, field: "note", newValue: "Task A note", changedAt: "2026-06-01T10:00:00.000Z", changedBy: "Alice" },
+    ];
+    let resolveSecondFetch!: (v: Response) => void;
+    const secondFetch = new Promise<Response>((res) => { resolveSecondFetch = res; });
+
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, firstEntries))
+      .mockReturnValueOnce(secondFetch);
+
+    const { rerender } = render(
+      <EvidenceHistory taskId={1} t={t} lang={lang} />,
+    );
+    const btn = screen.getByRole("button");
+
+    await userEvent.click(btn);
+    await waitFor(() => {
+      expect(screen.getByText('"Task A note"')).toBeInTheDocument();
+    });
+
+    rerender(<EvidenceHistory taskId={2} t={t} lang={lang} />);
+
+    expect(screen.queryByText('"Task A note"')).not.toBeInTheDocument();
+    expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+
+    resolveSecondFetch(makeResponse(200, []));
+    await waitFor(() => {
+      expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
+  });
+
   it("re-fetches when panel is reopened after a non-auth error (toggle guard)", async () => {
     const entries = [
       {

@@ -39,6 +39,16 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
   const openRef = useRef(open);
   openRef.current = open;
 
+  // Synchronously clear stale data when taskId changes so the previous task's
+  // entries are never visible even for a single render cycle.
+  const prevTaskIdRef = useRef<number>(taskId);
+  if (prevTaskIdRef.current !== taskId) {
+    prevTaskIdRef.current = taskId;
+    setLog(null);
+    setError(null);
+    setLoading(open);
+  }
+
   const fetchHistory = useCallback(async (background = false) => {
     if (background) {
       setRefreshing(true);
