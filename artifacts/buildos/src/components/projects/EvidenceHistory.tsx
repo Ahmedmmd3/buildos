@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import type { TaskEvidenceLogEntry } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, History, ChevronDown, ChevronUp } from "lucide-react";
+import { Clock, History, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
+
+const STALE_MS = 60_000;
 
 export interface EvidenceHistoryProps {
   taskId: number;
@@ -29,28 +31,39 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState<TaskEvidenceLogEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<HistoryError>(null);
+  const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
 
   const openRef = useRef(open);
   openRef.current = open;
 
-  const fetchHistory = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const fetchHistory = useCallback(async (background = false) => {
+    if (background) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const res = await fetch(`/api/tasks/${taskId}/evidence-log`, { credentials: "include" });
       if (res.ok) {
         setLog(await res.json());
+        setLastFetchedAt(Date.now());
       } else if (res.status === 401) {
         setOpen(false);
         window.dispatchEvent(new CustomEvent("buildos:session-expired", { bubbles: true }));
-      } else {
+      } else if (!background) {
         setError("fetch_error");
       }
     } catch {
-      setError("fetch_error");
+      if (!background) setError("fetch_error");
     } finally {
-      setLoading(false);
+      if (background) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   }, [taskId]);
 
@@ -65,8 +78,9 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
     }
     setLog(null);
     setError(null);
+    setLastFetchedAt(null);
     if (openRef.current) {
-      fetchHistory();
+      fetchHistory(false);
     }
   }, [effectiveKey, fetchHistory]);
 
@@ -74,18 +88,26 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
     const nowOpen = !open;
     setOpen(nowOpen);
     if (!nowOpen) {
-      // Clear error on close so the next open triggers a fresh fetch.
       setError(null);
       return;
     }
-    if (!loading && log === null) {
-      await fetchHistory();
+    if (!loading) {
+      if (log === null) {
+        await fetchHistory(false);
+      } else if (lastFetchedAt !== null && Date.now() - lastFetchedAt > STALE_MS) {
+        fetchHistory(true);
+      }
     }
   };
 
   const retry = async () => {
     setLog(null);
-    await fetchHistory();
+    setLastFetchedAt(null);
+    await fetchHistory(false);
+  };
+
+  const refresh = () => {
+    fetchHistory(true);
   };
 
   return (
@@ -115,40 +137,57 @@ export function EvidenceHistory({ taskId, t, lang, cacheKey, lastUpdatedAt }: Ev
                 {t("evidenceRetry")}
               </button>
             </div>
-          ) : !log?.length ? (
-            <p className="text-[11px] text-muted-foreground italic">{t("evidenceHistoryEmpty")}</p>
           ) : (
-            log.map((entry) => {
-              const fieldLabel = entry.field === "note" ? t("evidenceFieldNote") : t("evidenceFieldPhoto");
-              const newVal = entry.newValue ? (
-                entry.field === "photoUrl" ? (
-                  <span className="italic">[photo]</span>
-                ) : (
-                  <span className="font-medium">"{entry.newValue}"</span>
-                )
+            <>
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={refresh}
+                  disabled={refreshing}
+                  data-testid="refresh-button"
+                  className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                  title={t("evidenceRefresh")}
+                >
+                  <RefreshCw className={`w-3 h-3${refreshing ? " animate-spin" : ""}`} />
+                  {t("evidenceRefresh")}
+                </button>
+              </div>
+              {!log?.length ? (
+                <p className="text-[11px] text-muted-foreground italic">{t("evidenceHistoryEmpty")}</p>
               ) : (
-                <span className="italic text-destructive">{t("evidenceRemoved")}</span>
-              );
-              return (
-                <div key={entry.id} className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground space-y-0.5">
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <span className="font-medium text-foreground capitalize">{fieldLabel}</span>
-                    <span>→</span>
-                    <span>{newVal}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-2.5 h-2.5" />
-                    <span>{formatDate(entry.changedAt, lang)}</span>
-                    {entry.changedBy && (
-                      <>
-                        <span>·</span>
-                        <span>{t("evidenceChangedBy")} {entry.changedBy}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+                log.map((entry) => {
+                  const fieldLabel = entry.field === "note" ? t("evidenceFieldNote") : t("evidenceFieldPhoto");
+                  const newVal = entry.newValue ? (
+                    entry.field === "photoUrl" ? (
+                      <span className="italic">[photo]</span>
+                    ) : (
+                      <span className="font-medium">"{entry.newValue}"</span>
+                    )
+                  ) : (
+                    <span className="italic text-destructive">{t("evidenceRemoved")}</span>
+                  );
+                  return (
+                    <div key={entry.id} className="rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground space-y-0.5">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span className="font-medium text-foreground capitalize">{fieldLabel}</span>
+                        <span>→</span>
+                        <span>{newVal}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>{formatDate(entry.changedAt, lang)}</span>
+                        {entry.changedBy && (
+                          <>
+                            <span>·</span>
+                            <span>{t("evidenceChangedBy")} {entry.changedBy}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </>
           )}
         </div>
       )}

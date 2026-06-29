@@ -15,6 +15,9 @@ vi.mock("lucide-react", () => ({
   ChevronDown: () => <svg data-testid="icon-chevron-down" />,
   ChevronUp: () => <svg data-testid="icon-chevron-up" />,
   Clock: () => <svg data-testid="icon-clock" />,
+  RefreshCw: ({ className }: { className?: string }) => (
+    <svg data-testid="icon-refresh" className={className} />
+  ),
 }));
 
 const t = (key: string) => key;
@@ -29,6 +32,23 @@ function makeResponse(status: number, body: unknown): Response {
   } as unknown as Response;
 }
 
+const ENTRIES = [
+  {
+    id: 1,
+    field: "note",
+    newValue: "All done",
+    changedAt: "2026-06-01T10:00:00.000Z",
+    changedBy: "Alice",
+  },
+  {
+    id: 2,
+    field: "photoUrl",
+    newValue: "https://example.com/photo.jpg",
+    changedAt: "2026-06-02T12:00:00.000Z",
+    changedBy: null,
+  },
+];
+
 describe("EvidenceHistory", () => {
   let fetchSpy: ReturnType<typeof vi.fn>;
 
@@ -39,6 +59,7 @@ describe("EvidenceHistory", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("renders a toggle button and no panel initially", () => {
@@ -81,6 +102,9 @@ describe("EvidenceHistory", () => {
     expect(screen.queryByText("evidenceHistorySessionExpired")).not.toBeInTheDocument();
     expect(screen.queryByText("evidenceRetry")).not.toBeInTheDocument();
     expect(screen.queryByText("evidenceHistoryError")).not.toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(`/api/tasks/${TASK_ID}/evidence-log`, {
+      credentials: "include",
+    });
   });
 
   it("shows generic error message on 403", async () => {
@@ -123,26 +147,10 @@ describe("EvidenceHistory", () => {
   });
 
   it("renders log entries on 200 with data", async () => {
-    const entries = [
-      {
-        id: 1,
-        field: "note",
-        newValue: "All done",
-        changedAt: "2026-06-01T10:00:00.000Z",
-        changedBy: "Alice",
-      },
-      {
-        id: 2,
-        field: "photoUrl",
-        newValue: "https://example.com/photo.jpg",
-        changedAt: "2026-06-02T12:00:00.000Z",
-        changedBy: null,
-      },
-    ];
-    fetchSpy.mockResolvedValue(makeResponse(200, entries));
+    fetchSpy.mockResolvedValue(makeResponse(200, ENTRIES));
 
     render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
 
     await waitFor(() => {
       expect(screen.getByText("evidenceFieldNote")).toBeInTheDocument();
@@ -161,7 +169,7 @@ describe("EvidenceHistory", () => {
     fetchSpy.mockResolvedValue(makeResponse(200, []));
 
     render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
 
     await waitFor(() => {
       expect(screen.getByText("evidenceHistoryEmpty")).toBeInTheDocument();
@@ -570,5 +578,100 @@ describe("EvidenceHistory", () => {
     await waitFor(() => {
       expect(screen.getByText('"After edit"')).toBeInTheDocument();
     });
+  });
+
+  it("shows a refresh button after a successful load", async () => {
+    fetchSpy.mockResolvedValue(makeResponse(200, ENTRIES));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("refresh-button")).toBeInTheDocument();
+    });
+  });
+
+  it("manual refresh button re-fetches and updates the log", async () => {
+    const updatedEntries = [
+      {
+        id: 3,
+        field: "note",
+        newValue: "Updated note",
+        changedAt: "2026-06-03T10:00:00.000Z",
+        changedBy: "Bob",
+      },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, ENTRIES))
+      .mockResolvedValueOnce(makeResponse(200, updatedEntries));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    await userEvent.click(screen.getByRole("button", { name: /evidenceEditHistory/i }));
+
+    await waitFor(() => expect(screen.getByText('"All done"')).toBeInTheDocument());
+
+    await userEvent.click(screen.getByTestId("refresh-button"));
+
+    await waitFor(() => expect(screen.getByText('"Updated note"')).toBeInTheDocument());
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('"All done"')).not.toBeInTheDocument();
+  });
+
+  it("does not re-fetch when panel is re-opened within the TTL window (< 60s)", async () => {
+    const BASE_TIME = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now");
+    nowSpy.mockReturnValue(BASE_TIME);
+
+    fetchSpy.mockResolvedValue(makeResponse(200, ENTRIES));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const toggleBtn = screen.getByRole("button", { name: /evidenceEditHistory/i });
+
+    await userEvent.click(toggleBtn);
+    await waitFor(() => expect(screen.getByText('"All done"')).toBeInTheDocument());
+
+    await userEvent.click(toggleBtn);
+
+    nowSpy.mockReturnValue(BASE_TIME + 30_000);
+
+    await userEvent.click(toggleBtn);
+    await waitFor(() => expect(screen.getByText('"All done"')).toBeInTheDocument());
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-fetches in the background when panel is re-opened after TTL expires (> 60s)", async () => {
+    const BASE_TIME = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now");
+    nowSpy.mockReturnValue(BASE_TIME);
+
+    const updatedEntries = [
+      {
+        id: 3,
+        field: "note",
+        newValue: "Stale gone",
+        changedAt: "2026-06-04T10:00:00.000Z",
+        changedBy: "Eve",
+      },
+    ];
+    fetchSpy
+      .mockResolvedValueOnce(makeResponse(200, ENTRIES))
+      .mockResolvedValueOnce(makeResponse(200, updatedEntries));
+
+    render(<EvidenceHistory taskId={TASK_ID} t={t} lang={lang} />);
+    const toggleBtn = screen.getByRole("button", { name: /evidenceEditHistory/i });
+
+    await userEvent.click(toggleBtn);
+    await waitFor(() => expect(screen.getByText('"All done"')).toBeInTheDocument());
+
+    await userEvent.click(toggleBtn);
+
+    nowSpy.mockReturnValue(BASE_TIME + 61_000);
+
+    await userEvent.click(toggleBtn);
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByText('"Stale gone"')).toBeInTheDocument());
+    expect(screen.queryByText('"All done"')).not.toBeInTheDocument();
   });
 });
