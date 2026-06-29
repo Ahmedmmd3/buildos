@@ -1,10 +1,8 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
-import { useGate } from "@/lib/gate";
 import { useCart } from "@/lib/cart";
-import { useListMaterials, useListMaterialCategories } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +12,41 @@ import { categoryLabel } from "@/lib/labels";
 import { Star, Search, Package, ShoppingCart, Check } from "lucide-react";
 import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 import { useToast } from "@/hooks/use-toast";
+
+interface PublicMaterial {
+  id: number;
+  nameEn: string;
+  nameAr: string;
+  category: string;
+  price: number;
+  unit: string;
+  rating: number;
+  imageUrl: string | null;
+}
+
+function usePublicMaterials() {
+  return useQuery<PublicMaterial[]>({
+    queryKey: ["public-materials"],
+    queryFn: () =>
+      fetch("/api/public/materials").then((r) => {
+        if (!r.ok) throw new Error("Failed to load materials");
+        return r.json();
+      }),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+function usePublicCategories() {
+  return useQuery<string[]>({
+    queryKey: ["public-material-categories"],
+    queryFn: () =>
+      fetch("/api/public/materials/categories").then((r) => {
+        if (!r.ok) throw new Error("Failed to load categories");
+        return r.json();
+      }),
+    staleTime: 10 * 60 * 1000,
+  });
+}
 
 function AnimatedCartIcon({ added }: { added: boolean }) {
   return (
@@ -30,18 +63,19 @@ function AnimatedCartIcon({ added }: { added: boolean }) {
 
 export function StorePreviewSection() {
   const { t, lang } = useI18n();
-  const gate = useGate();
-  const [, setLocation] = useLocation();
   const { addToCart, openCart } = useCart();
   const { toast } = useToast();
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [justAdded, setJustAdded] = useState<number | null>(null);
-  const { data: categories } = useListMaterialCategories();
-  const { data: materials } = useListMaterials(category ? { category } : undefined);
 
-  const matched = (Array.isArray(materials) ? materials : []).filter((m) => {
+  const { data: allMaterials = [] } = usePublicMaterials();
+  const { data: categories = [] } = usePublicCategories();
+
+  const matched = allMaterials.filter((m) => {
+    const categoryMatch = !category || m.category === category;
+    if (!categoryMatch) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return m.nameEn.toLowerCase().includes(q) || m.nameAr.includes(search);
@@ -49,7 +83,7 @@ export function StorePreviewSection() {
   const filtered = showAll ? matched : matched.slice(0, 8);
   const hasMore = matched.length > 8;
 
-  const handleAddToCart = (m: (typeof filtered)[0]) => {
+  const handleAddToCart = (m: PublicMaterial) => {
     addToCart({
       id: m.id,
       nameEn: m.nameEn,
@@ -57,7 +91,7 @@ export function StorePreviewSection() {
       price: m.price,
       unit: m.unit,
       imageUrl: m.imageUrl,
-      supplierName: m.supplierName,
+      supplierName: "",
       category: m.category,
     });
     setJustAdded(m.id);
@@ -105,14 +139,14 @@ export function StorePreviewSection() {
             >
               {t("all")}
             </Button>
-            {categories?.slice(0, 6).map((c) => (
+            {categories.slice(0, 6).map((cat) => (
               <Button
-                key={c.key}
-                variant={category === c.key ? "default" : "outline"}
+                key={cat}
+                variant={category === cat ? "default" : "outline"}
                 size="sm"
-                onClick={() => setCategory(c.key)}
+                onClick={() => setCategory(cat)}
               >
-                {categoryLabel(c.key, lang)}
+                {categoryLabel(cat, lang)}
               </Button>
             ))}
           </div>
@@ -148,7 +182,6 @@ export function StorePreviewSection() {
                   <h3 className="font-semibold leading-snug text-foreground">
                     {lang === "ar" ? m.nameAr : m.nameEn}
                   </h3>
-                  <p className="text-xs text-muted-foreground">{m.supplierName}</p>
                   <div className="flex items-end justify-between mt-auto pt-2">
                     <div>
                       <div className="text-lg font-bold text-primary">{formatCurrency(m.price, lang)}</div>

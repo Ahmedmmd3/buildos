@@ -22,7 +22,7 @@ const CATEGORY_LABELS: Record<string, { en: string; ar: string }> = {
   electrical: { en: "Electrical", ar: "الكهرباء" },
 };
 
-router.get("/materials", async (req, res) => {
+router.get("/materials", requireAuth, async (req, res) => {
   const params = ListMaterialsQueryParams.parse(req.query);
   let rows = await db.select().from(materials).orderBy(desc(materials.createdAt));
   if (params.category) {
@@ -51,7 +51,7 @@ router.post(
   },
 );
 
-router.get("/material-categories", async (_req, res) => {
+router.get("/material-categories", requireAuth, async (_req, res) => {
   const rows = await db
     .select({
       category: materials.category,
@@ -70,7 +70,7 @@ router.get("/material-categories", async (_req, res) => {
   res.json(result);
 });
 
-router.get("/materials/:id", async (req, res) => {
+router.get("/materials/:id", requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   const [row] = await db.select().from(materials).where(eq(materials.id, id));
   if (!row) {

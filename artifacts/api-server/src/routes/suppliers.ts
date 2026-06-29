@@ -6,7 +6,7 @@ import { requireAuth, requireRole } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
-router.get("/suppliers", async (_req, res) => {
+router.get("/suppliers", requireAuth, async (_req, res) => {
   const rows = await db
     .select()
     .from(suppliers)

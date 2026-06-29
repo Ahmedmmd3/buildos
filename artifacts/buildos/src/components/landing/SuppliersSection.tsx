@@ -1,16 +1,37 @@
 import React from "react";
 import { useI18n } from "@/lib/i18n";
-import { useListSuppliers } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { categoryLabel } from "@/lib/labels";
 import { Star, MapPin, BadgeCheck, Package } from "lucide-react";
 import { FadeUp, StaggerGrid, StaggerItem } from "./motion";
 
+interface PublicSupplier {
+  nameEn: string;
+  nameAr: string;
+  category: string;
+  rating: number;
+  productsCount: number;
+  location: string;
+  verified: boolean;
+}
+
+function usePublicSuppliers() {
+  return useQuery<PublicSupplier[]>({
+    queryKey: ["public-suppliers"],
+    queryFn: () =>
+      fetch("/api/public/suppliers").then((r) => {
+        if (!r.ok) throw new Error("Failed to load suppliers");
+        return r.json();
+      }),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function SuppliersSection() {
   const { t, lang } = useI18n();
-  const { data: suppliers } = useListSuppliers();
-  const top = (suppliers ?? []).slice(0, 8);
+  const { data: suppliers = [] } = usePublicSuppliers();
 
   return (
     <section id="suppliers" className="border-y border-border py-16 scroll-mt-16"
@@ -26,8 +47,8 @@ export function SuppliersSection() {
         </FadeUp>
 
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {top.map((s) => (
-            <StaggerItem key={s.id}>
+          {suppliers.map((s, i) => (
+            <StaggerItem key={i}>
               <Card className="hover:border-primary/40 transition-colors h-full bg-secondary/30 border-border">
                 <CardContent className="p-5 space-y-3">
                   <div className="flex items-start justify-between">
