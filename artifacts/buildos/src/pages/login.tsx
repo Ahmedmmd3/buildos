@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, ArrowRight, Globe, Loader2, Building2, HardHat, User, Truck, ShieldCheck } from "lucide-react";
 import { GATE_RETURN_KEY } from "@/lib/gate";
+import { ROLE_ACCESS, type AppRoute } from "@/lib/permissions";
 
 type DemoRole = "client" | "engineer" | "contractor" | "supplier" | "admin";
 
@@ -56,7 +57,22 @@ export default function Login() {
 
       const returnTo = localStorage.getItem(GATE_RETURN_KEY);
       localStorage.removeItem(GATE_RETURN_KEY);
-      setLocation(returnTo ?? "/app");
+
+      const role = user.role as DemoRole;
+      const allowedRoutes = ROLE_ACCESS[role] as AppRoute[];
+      const isAllowed =
+        returnTo != null &&
+        allowedRoutes.some((r) => returnTo === r || returnTo.startsWith(r + "/") || returnTo.startsWith(r + "?"));
+
+      if (returnTo && !isAllowed) {
+        toast({
+          title: t("redirectedFromForbidden"),
+          description: t("redirectedFromForbiddenDesc"),
+          variant: "destructive",
+        });
+      }
+
+      setLocation(returnTo && isAllowed ? returnTo : "/app");
     } catch {
       toast({ title: t("invalidCredentials"), variant: "destructive" });
     }

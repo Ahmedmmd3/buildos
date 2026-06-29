@@ -494,6 +494,10 @@ const translations = {
     evidenceFieldNote: "note",
     evidenceFieldPhoto: "photo",
     evidenceRemoved: "(removed)",
+
+    // Post-login permission redirect
+    redirectedFromForbidden: "Page not available",
+    redirectedFromForbiddenDesc: "That page isn't available for your role. You've been taken to your dashboard.",
   },
   ar: {
     // Brand
@@ -979,6 +983,10 @@ const translations = {
     evidenceFieldNote: "الملاحظة",
     evidenceFieldPhoto: "الصورة",
     evidenceRemoved: "(تم الحذف)",
+
+    // Post-login permission redirect
+    redirectedFromForbidden: "الصفحة غير متاحة",
+    redirectedFromForbiddenDesc: "هذه الصفحة غير متاحة لدورك. تم توجيهك إلى لوحة التحكم.",
   }
 };
 
